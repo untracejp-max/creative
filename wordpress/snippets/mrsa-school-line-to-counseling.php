@@ -12,10 +12,10 @@
  *   cta_label が「【無料】留学カウンセリング｜学費」のようになり設置場所が分かる。cta_location は body、school_slug も付く。
  * - id 40 の出力の後(優先度25)で書き換える。id 40・本体(id 26)には触らない。
  *
- * MRSA_SCHOOL_L2C_LIVE が false の間は、ログイン中の編集者か ?l2c=1 のときだけ反映。
+ * 2026-11-30 公開済み(true)。MRSA_SCHOOL_L2C_LIVE を false にすると、ログイン中の編集者か ?l2c=1 のときだけ反映。
  */
 if (!defined('MRSA_SCHOOL_L2C_LIVE')) {
-    define('MRSA_SCHOOL_L2C_LIVE', false);
+    define('MRSA_SCHOOL_L2C_LIVE', true);
 }
 
 add_filter('do_shortcode_tag', function ($out, $tag) {
