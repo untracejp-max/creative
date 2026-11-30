@@ -86,7 +86,7 @@ add_action('wp_footer', function () {
     });
     var a = card.querySelector('a');
     if (a) {
-      if (btn) { a.textContent = btn.text; a.setAttribute('href', btn.href); } else { a.parentNode.removeChild(a); }
+      if (btn) { (a.querySelector('p') || a).textContent = btn.text; a.setAttribute('href', btn.href); } else { a.parentNode.removeChild(a); }
     }
   }
   var s1 = document.querySelector('.elementor-element-3dfc549');
@@ -94,10 +94,11 @@ add_action('wp_footer', function () {
   var s3 = document.querySelector('.elementor-element-b7fc220');
   if (s1 && s2 && s3) {
     var sLine = s2.cloneNode(true);
+    [].slice.call(sLine.querySelectorAll('[id]')).forEach(function (e) { e.removeAttribute('id'); });
     sLine.classList.add('mrsa-tflow-noimg');
     s2.parentNode.insertBefore(sLine, s2);
     setStep(s1, '001', '気になる先輩を選ぶ', 'あなたが話を聞いてみたい、<br>あなたに合う先輩を選択します。', { text: '先輩を選ぶ', href: '#senpai' });
-    setStep(sLine, '002', 'LINEで友だち追加（30秒）', '先輩のプロフィールにある予約ボタンから、<br>LINEで友だち追加します。', { text: '料金を見る', href: '#price' });
+    setStep(sLine, '002', 'LINEで友だち追加', '先輩のプロフィールにある予約ボタンから、<br>LINEで友だち追加します（30秒）。', { text: '料金を見る', href: '#price' });
     setStep(s2, '003', '希望の日時と聞きたいことを入力', 'LINEで、希望の日時と<br>先輩に聞きたいことを送ります。', null);
     setStep(s3, '004', 'お支払い→予約完了', 'LINEでお支払いが済んだら予約完了。<br>当日はZoomで先輩に相談できます。', null);
   }
