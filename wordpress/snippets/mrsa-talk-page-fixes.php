@@ -8,8 +8,9 @@
  *    既存の「先輩に相談する」「LINEを登録する」ボタン(#price 行き)がここに着地する。
  * 3. 「ご利用の流れ」を実際の流れ(LINEで完結)の4ステップに書き換え。
  *    STEP1 気になる先輩を選ぶ / STEP2 LINEで友だち追加 / STEP3 希望の日時と聞きたいことを入力 / STEP4 お支払い→予約完了・当日はZoom
- * 4. FAQ「（マレ留のURL）」を無料留学カウンセリング(https://x.gd/vlkUQ)へのリンクに差し替え。
- *    リンク文字に「カウンセリング」を含むので、サイト共通JSが counseling_click(cta_location=body) で計測する。
+ * 4. FAQ「留学手続きの相談もできますか？」の「（マレ留のURL）」を文中から消し、回答の下に
+ *    「【無料】留学カウンセリング」ボタン(オレンジ・フローティングと同じ https://x.gd/vlkUQ)を置く（オーナー指示）。
+ *    ボタン文字に「カウンセリング」を含むので、サイト共通JSが counseling_click(cta_location=body) で計測する。
  *
  * - 先輩ごとの予約ボタン・先輩ページには触らない（オーナー回答: 先輩により異なるので統一しない）。
  * - 新しいイベントは作らない。既存の talk_apply_click / talk_senpai_card_click / counseling_click で見る。
@@ -101,33 +102,30 @@ add_action('wp_footer', function () {
     setStep(s3, '004', 'お支払い→予約完了', 'LINEでお支払いが済んだら予約完了。<br>当日はZoomで先輩に相談できます。', null);
   }
 
-  // 4. FAQ「（マレ留のURL）」→ 無料留学カウンセリングへのリンク
+  // 4. FAQ「（マレ留のURL）」を文中から消し、回答の下に無料留学カウンセリングのボタンを置く（リンク先はフローティングと同じ）
   var faq = document.querySelector('.elementor-element-532af2e');
   if (faq) {
     var w = document.createTreeWalker(faq, NodeFilter.SHOW_TEXT), n, hits = [];
     while ((n = w.nextNode())) { if (n.nodeValue.indexOf('（マレ留のURL）') !== -1) { hits.push(n); } }
     hits.forEach(function (node) {
-      var parts = node.nodeValue.split('（マレ留のURL）');
-      var frag = document.createDocumentFragment();
-      parts.forEach(function (txt, i) {
-        if (i > 0) {
-          var a = document.createElement('a');
-          a.href = 'https://x.gd/vlkUQ';
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.className = 'mrsa-tfaq-counsel';
-          a.textContent = '「マレ留」の無料留学カウンセリング';
-          frag.appendChild(document.createTextNode('（'));
-          frag.appendChild(a);
-          frag.appendChild(document.createTextNode('）で'));
-        }
-        frag.appendChild(document.createTextNode(txt));
-      });
-      node.parentNode.replaceChild(frag, node);
+      var box = node.parentElement;
+      node.nodeValue = node.nodeValue.replace('留学エージェント（マレ留のURL）', '留学エージェントを').replace('（マレ留のURL）', '');
+      if (box && !box.querySelector('.mrsa-tfaq-btn')) {
+        var p = document.createElement('p');
+        p.className = 'mrsa-tfaq-wrap';
+        var a = document.createElement('a');
+        a.href = 'https://x.gd/vlkUQ';
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.className = 'mrsa-tfaq-btn';
+        a.textContent = '【無料】留学カウンセリング';
+        p.appendChild(a);
+        box.appendChild(p);
+      }
     });
   }
 })();
 </script>
-<style>.mrsa-tfaq-counsel{color:#2bb7c8!important;font-weight:700;text-decoration:underline!important}</style>
+<style>.mrsa-tfaq-wrap{margin:12px 0 0}.mrsa-tfaq-btn{display:inline-block;padding:11px 24px;border-radius:999px;background:#ff8800;color:#fff!important;font-size:14px;font-weight:700;text-decoration:none!important}.mrsa-tfaq-btn:hover{background:#e67a00}</style>
     <?php
 }, 100);
