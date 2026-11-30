@@ -16,10 +16,10 @@
  * - 新しいイベントは作らない。既存の talk_apply_click / talk_senpai_card_click / counseling_click で見る。
  * - Elementor のページ本体は編集せず、wp_footer の CSS/JS で表示だけ変える。スニペットを無効化すれば元に戻る。
  *
- * MRSA_TALK_FIX_LIVE が false の間は、ログイン中の編集者か ?talk_fix=1 のときだけ反映。
+ * 2026-11-30 公開済み(true)。MRSA_TALK_FIX_LIVE を false にすると、ログイン中の編集者か ?talk_fix=1 のときだけ反映。
  */
 if (!defined('MRSA_TALK_FIX_LIVE')) {
-    define('MRSA_TALK_FIX_LIVE', false);
+    define('MRSA_TALK_FIX_LIVE', true);
 }
 
 add_action('wp_footer', function () {
