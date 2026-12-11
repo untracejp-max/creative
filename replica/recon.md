@@ -134,7 +134,8 @@ Screens 8 seen (+3 inferred), flows 4, entities 3-4. Hard parts: (1) the autopla
 ## Gaps
 
 - Reference screenshots (PC 1440x900 and mobile 390x844, above the fold) are in `replica/screens/` as S01-S08 `-pc` / `-sp`. They are reference only, git-ignored and never shipped.
-- The screenshots were taken with the web fonts blocked by the network policy (fontplus, jsdelivr, Google Tag Manager hosts), so some type may differ from the live site. Fonts and animation timing are not confirmed.
+- Screenshots were retaken with the web fonts and jsdelivr allowed, so type matches the live site. Google Tag Manager and Google Calendar hosts stay blocked (analytics and a calendar embed, probably on the 妙味庵 or 日取り section). The calendar was therefore not seen.
+- Venue pages (S03-S05) on PC: a split screen with the venue logo, tagline and vertical in-page anchors (概要 / 店舗情報) on a textured white panel on the left, a full-height interior photo on the right, and a scroll indicator at the bottom.
 - Seen in the screenshots: on PC a dark navy vertical sidebar on the left (logo at the top, vertical-text links 手前共 / 料理屋連中 / 廣報, 索引 at the bottom) and a hero with the vertical catchphrase 「清く、正しく、謎めかしく」 over a dark lantern photo. Contact (mobile): white page, bowler-hat gentleman logo, bold display heading, serif body text and a red-outlined notice box. These add detail to S01 and S08 above.
 - CSS and design tokens were not read. `/replica-design` should work from the screenshots.
 - Hover states, S09, S10, S11 and the form validation errors were not seen.
