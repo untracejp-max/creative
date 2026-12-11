@@ -4,7 +4,7 @@ Scope: the whole public site. It is small: brochure, 3 venue pages, news, one co
 For: not stated. Assumed "a venue or restaurant group that wants a site like this" (the user's own business or a niche template). Confirm in `/replica-architect`.
 Date: 2026-12-11
 
-Method: public HTML text and form structure only, read at human pace (about 9 pages). No JS bundles read, no API calls logged, no login. Reference screenshots were not captured (see Gaps).
+Method: public HTML text and form structure only, read at human pace (about 9 pages). No JS bundles read, no API calls logged, no login. Reference screenshots are in `replica/screens/` (see Gaps).
 
 ## Sources
 
@@ -133,7 +133,9 @@ Screens 8 seen (+3 inferred), flows 4, entities 3-4. Hard parts: (1) the autopla
 
 ## Gaps
 
-- Reference screenshots were not captured. Playwright was run with certificate checks off, which the session refused. Capture them from the user's own browser, or re-run with the proxy CA bundle in /root/.ccr/ca-bundle.crt.
-- CSS and design tokens were not read. `/replica-design` should work from screenshots.
-- Mobile layout, hover states, S09, S10, S11 and the validation errors were not seen.
+- Reference screenshots (PC 1440x900 and mobile 390x844, above the fold) are in `replica/screens/` as S01-S08 `-pc` / `-sp`. They are reference only, git-ignored and never shipped.
+- The screenshots were taken with the web fonts blocked by the network policy (fontplus, jsdelivr, Google Tag Manager hosts), so some type may differ from the live site. Fonts and animation timing are not confirmed.
+- Seen in the screenshots: on PC a dark navy vertical sidebar on the left (logo at the top, vertical-text links 手前共 / 料理屋連中 / 廣報, 索引 at the bottom) and a hero with the vertical catchphrase 「清く、正しく、謎めかしく」 over a dark lantern photo. Contact (mobile): white page, bowler-hat gentleman logo, bold display heading, serif body text and a red-outlined notice box. These add detail to S01 and S08 above.
+- CSS and design tokens were not read. `/replica-design` should work from the screenshots.
+- Hover states, S09, S10, S11 and the form validation errors were not seen.
 - No terms-of-use page was found. Public reading only, no account, so no terms conflict.
