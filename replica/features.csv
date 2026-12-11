@@ -5,7 +5,7 @@ Venue cards linking to venue pages,home,must,yes,partial,3 venues; menu teaser c
 Header with index/menu overlay,navigation,must,yes,yes,"all pages; sidebar pc, top bar + overlay on mobile, focus trap"
 Footer with venue links and Instagram,navigation,must,yes,partial,no Instagram yet
 About / history page,content,must,yes,partial,"S02; page built, text is 【仮】"
-Venue page template (overview + info table),venues,must,yes,no,S03-S05; one template and data per venue
+Venue page template (overview + info table),venues,must,yes,partial,no separate page for a single shop; info table content lives in the home access block and about page
 Hours by weekday / Saturday / Sunday shown per venue,venues,must,yes,partial,free text per day type; only 17:00 open known; rest 【仮】
 Phone number per venue,venues,must,yes,yes,tel: link on mobile; tel link
 Access block (address tram car parking),home,must,yes,partial,"address, phone, map link; transit and parking unknown"
@@ -15,7 +15,7 @@ Notice that two venues are not handled by the form,contact,must,yes,partial,"pho
 Confirm step before sending,contact,should,yes,yes,inferred from ?mode=check
 Thank-you step,contact,should,yes,yes,inferred
 Email delivery to the club,contact,must,yes,no,SPF/DKIM needed; the original warns about carrier mail filters
-Spam protection (hidden token),contact,should,yes,no,
+Spam protection (hidden token),contact,should,yes,partial,honeypot done; Turnstile and rate limit pending (backend)
 News list with category filter,news,should,yes,yes,S06; 告知 / 催し; seed data
 News article page,news,should,yes,yes,S07; seed data
 Latest 3 news on the home page,news,should,yes,yes,
@@ -25,11 +25,11 @@ Lodging (宿泊処) page,venues,could,unknown,no,teaser only; page not found
 Instagram link,social,could,yes,no,
 Sitemap / feed (/xml/),seo,could,unknown,no,not read
 Page transitions and scroll animation,design,could,unknown,no,not verified
-OGP and meta tags,seo,could,yes,no,
+OGP and meta tags,seo,could,yes,partial,title and description set; OGP image pending
 Online table booking (link out to TableCheck),booking,must,no,partial,"not on 商工クラブ; the target shop already uses TableCheck, so link to it rather than rebuild; buttons built; URL is a placeholder"
-Menus and prices,content,skip,no,no,not published on the site
-The original's photos and videos,assets,skip,yes,no,owned by the venue; use your own
-Cultural property status and history copy,content,skip,yes,no,facts about the real building
-Logo and 暖簾 brand,brand,skip,yes,no,the owner's; rebrand via /replica-brand
-Instagram feed content,social,skip,yes,no,not cloneable
-Venue operators' real phone lines and inquiries,operations,skip,yes,no,belong to the real business
+Menus and prices,content,must,no,partial,menu page built; all items and prices are 【仮】 (not on the original)
+The original's photos and videos,assets,could,yes,skip,owned by the venue; use your own
+Cultural property status and history copy,content,could,yes,skip,facts about the real building
+Logo and 暖簾 brand,brand,could,yes,skip,the owner's; rebrand via /replica-brand
+Instagram feed content,social,could,yes,skip,not cloneable
+Venue operators' real phone lines and inquiries,operations,could,yes,skip,belong to the real business

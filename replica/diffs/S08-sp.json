@@ -1,0 +1,73 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 390,
+    "height": 844
+  },
+  "clone": {
+    "width": 390,
+    "height": 844
+  },
+  "compared_at": {
+    "width": 390,
+    "height": 844
+  },
+  "height_delta_pct": 0.0,
+  "score": 23.6,
+  "verdict": "different",
+  "regions": [
+    {
+      "x": 0,
+      "y": 32,
+      "w": 384,
+      "h": 736,
+      "cells": 171,
+      "where": "middle centre"
+    },
+    {
+      "x": 0,
+      "y": 800,
+      "w": 384,
+      "h": 44,
+      "cells": 22,
+      "where": "bottom centre"
+    },
+    {
+      "x": 288,
+      "y": 0,
+      "w": 96,
+      "h": 64,
+      "cells": 5,
+      "where": "top right"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "cells": 4,
+      "where": "top left"
+    },
+    {
+      "x": 320,
+      "y": 544,
+      "w": 64,
+      "h": 64,
+      "cells": 3,
+      "where": "bottom right"
+    },
+    {
+      "x": 352,
+      "y": 736,
+      "w": 32,
+      "h": 32,
+      "cells": 1,
+      "where": "bottom right"
+    }
+  ],
+  "files": {
+    "original": "replica/screens/S08-sp.png",
+    "clone": "replica/clone-screens/S08-sp.png"
+  },
+  "diff_image": "replica/diffs/S08-sp.png"
+}

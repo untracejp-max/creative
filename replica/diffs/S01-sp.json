@@ -1,0 +1,65 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 390,
+    "height": 844
+  },
+  "clone": {
+    "width": 390,
+    "height": 844
+  },
+  "compared_at": {
+    "width": 390,
+    "height": 844
+  },
+  "height_delta_pct": 0.0,
+  "score": 5.7,
+  "verdict": "different",
+  "regions": [
+    {
+      "x": 96,
+      "y": 0,
+      "w": 288,
+      "h": 512,
+      "cells": 92,
+      "where": "top centre"
+    },
+    {
+      "x": 0,
+      "y": 544,
+      "w": 384,
+      "h": 128,
+      "cells": 36,
+      "where": "bottom centre"
+    },
+    {
+      "x": 0,
+      "y": 704,
+      "w": 352,
+      "h": 140,
+      "cells": 34,
+      "where": "bottom centre"
+    },
+    {
+      "x": 0,
+      "y": 384,
+      "w": 64,
+      "h": 64,
+      "cells": 4,
+      "where": "middle left"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "w": 64,
+      "h": 64,
+      "cells": 3,
+      "where": "top left"
+    }
+  ],
+  "files": {
+    "original": "replica/screens/S01-sp.png",
+    "clone": "replica/clone-screens/S01-sp.png"
+  },
+  "diff_image": "replica/diffs/S01-sp.png"
+}

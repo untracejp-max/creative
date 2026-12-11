@@ -1,0 +1,33 @@
+{
+  "mode": "layout",
+  "original": {
+    "width": 1440,
+    "height": 900
+  },
+  "clone": {
+    "width": 1440,
+    "height": 900
+  },
+  "compared_at": {
+    "width": 480,
+    "height": 300
+  },
+  "height_delta_pct": 0.0,
+  "score": 13.1,
+  "verdict": "different",
+  "regions": [
+    {
+      "x": 0,
+      "y": 0,
+      "w": 1320,
+      "h": 900,
+      "cells": 67,
+      "where": "middle centre"
+    }
+  ],
+  "files": {
+    "original": "replica/screens/S07-pc.png",
+    "clone": "replica/clone-screens/S07-pc.png"
+  },
+  "diff_image": "replica/diffs/S07-pc.png"
+}
