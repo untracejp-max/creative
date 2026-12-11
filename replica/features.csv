@@ -26,3 +26,10 @@ Instagram link,social,could,yes,no,
 Sitemap / feed (/xml/),seo,could,unknown,no,not read
 Page transitions and scroll animation,design,could,unknown,no,not verified
 OGP and meta tags,seo,could,yes,no,
+Online table booking (link out to TableCheck),booking,must,no,partial,"not on 商工クラブ; the target shop already uses TableCheck, so link to it rather than rebuild; buttons built; URL is a placeholder"
+Menus and prices,content,skip,no,no,not published on the site
+The original's photos and videos,assets,skip,yes,no,owned by the venue; use your own
+Cultural property status and history copy,content,skip,yes,no,facts about the real building
+Logo and 暖簾 brand,brand,skip,yes,no,the owner's; rebrand via /replica-brand
+Instagram feed content,social,skip,yes,no,not cloneable
+Venue operators' real phone lines and inquiries,operations,skip,yes,no,belong to the real business
