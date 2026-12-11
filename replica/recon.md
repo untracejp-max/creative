@@ -1,7 +1,16 @@
 # Recon map: 商工クラブ (showkoclub.jp) (Web)
 
 Scope: the whole public site. It is small: brochure, 3 venue pages, news, one contact form. There is no app, login or booking.
-For: the user's own shop 霽と褻（ハレトケ）, 〒380-0823 長野県長野市南千歳1丁目6−2 ワシザワビル 1階 101 (name and address read from the shared Google Maps link). Category, hours, phone and services are still pending. The site structure and UX of 商工クラブ are the reference; the clone uses the shop's own content and brand.
+For: the user's own shop 霽と褻（ハレトケ）. The site structure and UX of 商工クラブ are the reference; the clone uses the shop's own content and brand.
+
+Target shop (public Google Maps listing, read 2026-12-11):
+- Category: 焼肉店. Rating 4.7. Listed as women-owned (女性オーナー).
+- Address: 〒380-0823 長野県長野市南千歳1丁目6−2 ワシザワビル 1階 101
+- Phone: +81 26-219-5280
+- Booking: "席を予約する" links to TableCheck (tablecheck.com). So the shop takes online bookings, unlike 商工クラブ.
+- Hours: only "opens 17:00" was visible. Weekly hours, closed days, menu and prices are not seen.
+- Website: none registered on the listing, so this would be the shop's first official site.
+- Still needed from the owner: hours and closed days, menu, concept copy, photos, logo, mood, Instagram or other SNS.
 Date: 2026-12-11
 
 Method: public HTML text and form structure only, read at human pace (about 9 pages). No JS bundles read, no API calls logged, no login. Reference screenshots are in `replica/screens/` (see Gaps).
