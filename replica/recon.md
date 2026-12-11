@@ -1,7 +1,7 @@
 # Recon map: 商工クラブ (showkoclub.jp) (Web)
 
 Scope: the whole public site. It is small: brochure, 3 venue pages, news, one contact form. There is no app, login or booking.
-For: the user's own shop (not 商工クラブ). Shop name, address, hours, phone and services are pending (a Google Maps link was given but not readable from this session). The site structure and UX of 商工クラブ are the reference; the clone uses the user's shop content and its own brand.
+For: the user's own shop 霽と褻（ハレトケ）, 〒380-0823 長野県長野市南千歳1丁目6−2 ワシザワビル 1階 101 (name and address read from the shared Google Maps link). Category, hours, phone and services are still pending. The site structure and UX of 商工クラブ are the reference; the clone uses the shop's own content and brand.
 Date: 2026-12-11
 
 Method: public HTML text and form structure only, read at human pace (about 9 pages). No JS bundles read, no API calls logged, no login. Reference screenshots are in `replica/screens/` (see Gaps).
