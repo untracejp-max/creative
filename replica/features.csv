@@ -20,6 +20,7 @@ News list with category filter,news,should,yes,no,S06; 告知 / 催し
 News article page,news,should,yes,no,S07
 Latest 3 news on the home page,news,should,yes,no,
 Mobile responsive layout,design,must,yes,no,not seen; assumed
+Availability calendar on the tea room page (Google Calendar embed),venues,should,yes,no,read-only; owner updates via Google Calendar
 Lodging (宿泊処) page,venues,could,unknown,no,teaser only; page not found
 Instagram link,social,could,yes,no,
 Sitemap / feed (/xml/),seo,could,unknown,no,not read

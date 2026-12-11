@@ -35,7 +35,7 @@ A visitor lands on the atmospheric home page, reads the concept, picks a venue, 
 | S02 | About 手前共 | `/about/` | history of the 料理谷 house and the 2021 reopening | long vertical Japanese text, hero image | filled |
 | S03 | Venue 古町 千 | `/gourmet/sen/` | yakitori counter | title, tagline, overview, info table (name, phone, hours by weekday/Sat/Sun, closed days, Instagram), sibling-venue list | filled |
 | S04 | Venue .know | `/gourmet/know/` | innovative fusion | same template as S03 | filled |
-| S05 | Venue 妙味庵 | `/gourmet/myomian/` | tea room for hire | same template, plus usage-guide table (equipment, paid options) and a link to the inquiry form | filled |
+| S05 | Venue 妙味庵 | `/gourmet/myomian/` | tea room for hire | same template, plus usage-guide table (equipment, paid options), an inquiry button, and an embedded Google Calendar "日取り" (month view, week starts Monday, Asia/Tokyo, prev/next navigation, no title or tabs, Japanese-holiday calendar overlaid; read-only, no booking) | filled |
 | S06 | News list 廣報 | `/news/` | all posts | category select (all / 告知 / 催し), post rows (date, category, title, "ページを見る") | filled. Empty filter result not recorded. |
 | S07 | News article | `/news/{id}/` (e.g. 131) | one post | date, category, title, body, "一覧へ戻る" | filled |
 | S08 | Contact 尋ね合わせ | `/contact/` | inquiry to 商工クラブ or 妙味庵 | notice (千 and .know are NOT handled here), radio type, name, phone, email, comment, privacy-policy text and consent checkbox, confirm button | form (empty). Validation error, confirm and thanks steps not seen; they are inferred from `action="./?mode=check"`. |
@@ -86,6 +86,7 @@ Number to beat for any visit: venue info in 1 click, inquiry in 3.
 | Radio group (inquiry type) | | default, selected | S08 |
 | Consent checkbox + scrollable policy text | | unchecked, checked | S08 |
 | Primary button | "入力内容を確認する" | default, disabled (guess) | S08 |
+| Embedded Google Calendar (iframe, read-only availability) | month view | default; events were not visible in our capture | S05 |
 | Vertical Japanese text block | | | S01, S02 |
 
 Typography is Japanese and period-flavoured (traditional kanji such as 廣報 and 尋ね合わせ, tategaki-style line breaks). The site's CSS was not read.
@@ -134,9 +135,10 @@ Screens 8 seen (+3 inferred), flows 4, entities 3-4. Hard parts: (1) the autopla
 ## Gaps
 
 - Reference screenshots (PC 1440x900 and mobile 390x844, above the fold) are in `replica/screens/` as S01-S08 `-pc` / `-sp`. They are reference only, git-ignored and never shipped.
-- Screenshots were retaken with the web fonts and jsdelivr allowed, so type matches the live site. Google Tag Manager and Google Calendar hosts stay blocked (analytics and a calendar embed, probably on the 妙味庵 or 日取り section). The calendar was therefore not seen.
+- Screenshots were retaken with the web fonts and jsdelivr allowed, so type matches the live site. Google Tag Manager stays blocked (analytics only).
 - Venue pages (S03-S05) on PC: a split screen with the venue logo, tagline and vertical in-page anchors (概要 / 店舗情報) on a textured white panel on the left, a full-height interior photo on the right, and a scroll indicator at the bottom.
 - Seen in the screenshots: on PC a dark navy vertical sidebar on the left (logo at the top, vertical-text links 手前共 / 料理屋連中 / 廣報, 索引 at the bottom) and a hero with the vertical catchphrase 「清く、正しく、謎めかしく」 over a dark lantern photo. Contact (mobile): white page, bowler-hat gentleman logo, bold display heading, serif body text and a red-outlined notice box. These add detail to S01 and S08 above.
 - CSS and design tokens were not read. `/replica-design` should work from the screenshots.
+- The embedded calendar frame rendered (S05-calendar-pc/sp.png) but its event data comes from a Google API host that stays blocked, so which dates are marked is unseen. Clone it as a Google Calendar embed, or as a simple own-data availability calendar.
 - Hover states, S09, S10, S11 and the form validation errors were not seen.
 - No terms-of-use page was found. Public reading only, no account, so no terms conflict.
