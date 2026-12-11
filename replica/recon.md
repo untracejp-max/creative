@@ -1,7 +1,7 @@
 # Recon map: 商工クラブ (showkoclub.jp) (Web)
 
 Scope: the whole public site. It is small: brochure, 3 venue pages, news, one contact form. There is no app, login or booking.
-For: not stated. Assumed "a venue or restaurant group that wants a site like this" (the user's own business or a niche template). Confirm in `/replica-architect`.
+For: the user's own shop (not 商工クラブ). Shop name, address, hours, phone and services are pending (a Google Maps link was given but not readable from this session). The site structure and UX of 商工クラブ are the reference; the clone uses the user's shop content and its own brand.
 Date: 2026-12-11
 
 Method: public HTML text and form structure only, read at human pace (about 9 pages). No JS bundles read, no API calls logged, no login. Reference screenshots are in `replica/screens/` (see Gaps).
