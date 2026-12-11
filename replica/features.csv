@@ -1,35 +1,28 @@
 feature,area,priority,original,clone,notes
-Home page with full-screen video hero,home,must,yes,no,autoplay muted; needs a poster fallback
-Concept section with vertical Japanese text,home,must,yes,no,line-break handling matters
-Venue cards linking to venue pages,home,must,yes,no,3 venues
-Header with index/menu overlay,navigation,must,yes,no,all pages
-Footer with venue links and Instagram,navigation,must,yes,no,
-About / history page,content,must,yes,no,S02
+Home page with full-screen video hero,home,must,yes,partial,autoplay muted; needs a poster fallback; photo slot instead of video; vertical catchphrase is 【仮】
+Concept section with vertical Japanese text,home,must,yes,partial,"line-break handling matters; placeholder text, horizontal on mobile"
+Venue cards linking to venue pages,home,must,yes,partial,3 venues; menu teaser cards instead (one shop)
+Header with index/menu overlay,navigation,must,yes,yes,"all pages; sidebar pc, top bar + overlay on mobile, focus trap"
+Footer with venue links and Instagram,navigation,must,yes,partial,no Instagram yet
+About / history page,content,must,yes,partial,"S02; page built, text is 【仮】"
 Venue page template (overview + info table),venues,must,yes,no,S03-S05; one template and data per venue
-Hours by weekday / Saturday / Sunday shown per venue,venues,must,yes,no,free text per day type
-Phone number per venue,venues,must,yes,no,tel: link on mobile
-Access block (address tram car parking),home,must,yes,no,
-Inquiry form (type name phone email comment),contact,must,yes,no,S08
-Privacy policy text and required consent,contact,must,yes,no,
-Notice that two venues are not handled by the form,contact,must,yes,no,phone or SNS only
-Confirm step before sending,contact,should,yes,no,inferred from ?mode=check
-Thank-you step,contact,should,yes,no,inferred
+Hours by weekday / Saturday / Sunday shown per venue,venues,must,yes,partial,free text per day type; only 17:00 open known; rest 【仮】
+Phone number per venue,venues,must,yes,yes,tel: link on mobile; tel link
+Access block (address tram car parking),home,must,yes,partial,"address, phone, map link; transit and parking unknown"
+Inquiry form (type name phone email comment),contact,must,yes,yes,S08; no type radio (one shop); fake data layer
+Privacy policy text and required consent,contact,must,yes,partial,policy text is 【仮】
+Notice that two venues are not handled by the form,contact,must,yes,partial,"phone or SNS only; replaced by a ""call for urgent"" note"
+Confirm step before sending,contact,should,yes,yes,inferred from ?mode=check
+Thank-you step,contact,should,yes,yes,inferred
 Email delivery to the club,contact,must,yes,no,SPF/DKIM needed; the original warns about carrier mail filters
 Spam protection (hidden token),contact,should,yes,no,
-News list with category filter,news,should,yes,no,S06; 告知 / 催し
-News article page,news,should,yes,no,S07
-Latest 3 news on the home page,news,should,yes,no,
-Mobile responsive layout,design,must,yes,no,not seen; assumed
+News list with category filter,news,should,yes,yes,S06; 告知 / 催し; seed data
+News article page,news,should,yes,yes,S07; seed data
+Latest 3 news on the home page,news,should,yes,yes,
+Mobile responsive layout,design,must,yes,yes,not seen; assumed; checked 390px
 Availability calendar on the tea room page (Google Calendar embed),venues,should,yes,no,read-only; owner updates via Google Calendar
 Lodging (宿泊処) page,venues,could,unknown,no,teaser only; page not found
 Instagram link,social,could,yes,no,
 Sitemap / feed (/xml/),seo,could,unknown,no,not read
 Page transitions and scroll animation,design,could,unknown,no,not verified
 OGP and meta tags,seo,could,yes,no,
-Online table booking (link out to TableCheck),booking,must,no,no,not on 商工クラブ; the target shop already uses TableCheck, so link to it rather than rebuild
-Menus and prices,content,skip,no,no,not published on the site
-The original's photos and videos,assets,skip,yes,no,owned by the venue; use your own
-Cultural property status and history copy,content,skip,yes,no,facts about the real building
-Logo and 暖簾 brand,brand,skip,yes,no,the owner's; rebrand via /replica-brand
-Instagram feed content,social,skip,yes,no,not cloneable
-Venue operators' real phone lines and inquiries,operations,skip,yes,no,belong to the real business
