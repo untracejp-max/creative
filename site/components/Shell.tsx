@@ -65,7 +65,7 @@ export function Shell({ shop, children }: { shop: Shop; children: React.ReactNod
 
       {open && (
         <div id="menu-panel" ref={panel} role="dialog" aria-modal="true" aria-label="メニュー"
-          style={{ background: "color-mix(in srgb, var(--color-bg) 96%, transparent)" }} className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-6">
+          className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 bg-bg">
           <button type="button" onClick={() => { setOpen(false); btn.current?.focus(); }} className="absolute right-4 top-3 min-h-[44px] px-3 font-display font-bold">閉じる</button>
           <nav aria-label="メイン（メニュー）" className="flex flex-col items-center gap-6">
             <Link href="/" className="font-display text-xl font-bold">トップ</Link>
