@@ -327,7 +327,9 @@ class Downloader:
         media = media_from_pin_json(blobs, pin_id)
         if media.image_url or media.mp4_url or media.hls_url or media.video_hint:
             return media
-        fallback = media_from_network(list(self.captured))
+        # 通信監視は <video> がある時だけ信用する (おすすめ動画の誤取得を避ける)
+        has_video_el = self.page.query_selector("video") is not None
+        fallback = media_from_network(list(self.captured)) if has_video_el else PinMedia()
         og = None
         if self.page.query_selector('meta[property="og:image"]'):
             og = self.page.eval_on_selector('meta[property="og:image"]', "e => e.content")
@@ -407,10 +409,10 @@ class Downloader:
                 self.stats["failed"] += 1
 
     # ---- エントリ ------------------------------------------------------
-    def run(self, url: str) -> None:
+    def run(self, url: str, folder: str | None = None) -> None:
         self.goto(url)
         final_url = self.page.url
-        out_dir = self.out_root / folder_name_for(final_url)
+        out_dir = self.out_root / (sanitize_name(folder) if folder else folder_name_for(final_url))
         out_dir.mkdir(parents=True, exist_ok=True)
         print(f"URL   : {final_url}\n保存先: {out_dir}")
         pin_id = extract_pin_id(final_url)
@@ -439,7 +441,9 @@ def do_login(page, context) -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Pinterest の画像・動画を保存する")
-    p.add_argument("url", nargs="?", help="ピン / ボード / セクション のURL")
+    p.add_argument("urls", nargs="*", help="ピン / ボード / セクション のURL (複数可)")
+    p.add_argument("--list", dest="list_file", help="URLを1行1件で書いたテキストファイル (# 始まりは無視)")
+    p.add_argument("--folder", help="全URLの保存先フォルダ名を統一する (例: moodboard)")
     p.add_argument("--login", action="store_true", help="ヘッドフルで開き手動ログイン(初回のみ)")
     p.add_argument("--headed", action="store_true", help="ブラウザを表示して実行 (デバッグ用)")
     p.add_argument("--out", default="./downloads", help="保存先ルート (default: ./downloads)")
