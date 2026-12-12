@@ -101,6 +101,26 @@ class TestVideoSelection:
         assert media.mp4_url.endswith("720w.mp4") and media.hls_url.endswith(".m3u8")
 
 
+class TestCollectUrls:
+    def test_merges_args_and_list_file_skipping_comments_and_duplicates(self, tmp_path):
+        listing = tmp_path / "urls.txt"
+        listing.write_text(
+            "# moodboard\n\nhttps://www.pinterest.com/pin/1/\npinterest.com/u/b/\n", encoding="utf-8"
+        )
+        result = dp.collect_urls(["https://www.pinterest.com/pin/1/"], str(listing))
+        assert result == ["https://www.pinterest.com/pin/1/", "https://pinterest.com/u/b/"]
+
+    def test_rejects_foreign_host_in_list_file(self, tmp_path):
+        listing = tmp_path / "urls.txt"
+        listing.write_text("https://example.com/x\n", encoding="utf-8")
+        with pytest.raises(ValueError):
+            dp.collect_urls([], str(listing))
+
+    def test_missing_list_file_raises_oserror(self, tmp_path):
+        with pytest.raises(OSError):
+            dp.collect_urls([], str(tmp_path / "missing.txt"))
+
+
 class TestDuplicateCheckAndCli:
     def test_exists_ignores_part_files(self, tmp_path):
         (tmp_path / "1.jpg").write_bytes(b"x")

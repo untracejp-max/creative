@@ -455,11 +455,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--min-delay", type=float, default=1.0, help="リクエスト間の最小待機秒")
     p.add_argument("--max-delay", type=float, default=2.0, help="リクエスト間の最大待機秒")
     args = p.parse_args(argv)
-    if not args.url and not args.login:
-        p.error("URL か --login のどちらかを指定してください")
+    if not (args.urls or args.list_file or args.login):
+        p.error("URL・--list・--login のいずれかを指定してください")
     if args.min_delay < 0 or args.max_delay < args.min_delay:
         p.error("--min-delay <= --max-delay (どちらも0以上) にしてください")
     return args
+
+
+def collect_urls(urls: list[str], list_file: str | None) -> list[str]:
+    """引数とリストファイルのURLを正規化し、重複を除いて順序を保つ。"""
+    raw = list(urls)
+    if list_file:
+        lines = Path(list_file).read_text(encoding="utf-8").splitlines()
+        raw += [ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")]
+    return list(dict.fromkeys(normalize_url(u) for u in raw))
 
 
 def _record_media_request(captured: list[str], url: str) -> None:
@@ -470,8 +479,8 @@ def _record_media_request(captured: list[str], url: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
-        url = normalize_url(args.url) if args.url else None
-    except ValueError as exc:
+        urls = collect_urls(args.urls, args.list_file)
+    except (ValueError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 2
 
@@ -492,10 +501,16 @@ def main(argv: list[str] | None = None) -> int:
             page.on("request", lambda r: _record_media_request(captured, r.url))
             if args.login:
                 do_login(page, context)
-            if url:
-                if not is_logged_in(context):
-                    print("! 未ログインです。ログイン壁で止まる場合は --login を実行してください。")
-                Downloader(page, args, Path(args.out), captured).run(url)
+            if urls and not is_logged_in(context):
+                print("! 未ログインです。ログイン壁で止まる場合は --login を実行してください。")
+            downloader = Downloader(page, args, Path(args.out), captured)
+            for n, url in enumerate(urls, 1):
+                print(f"\n#### [{n}/{len(urls)}] {url}")
+                try:
+                    downloader.run(url, args.folder)
+                except Exception as exc:  # noqa: BLE001 - 1件の失敗で全体を止めない
+                    print(f"! 失敗: {exc}", file=sys.stderr)
+                    downloader.stats["failed"] += 1
         except KeyboardInterrupt:
             print("\n中断しました (取得済みファイルは保持されています)")
             return 130
