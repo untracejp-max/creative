@@ -1,0 +1,48 @@
+# pin-assignment-plan.md の素材 #1〜#22 (番号は割り当て表と一致)
+# 使い方: python download_pinterest.py --list pinterest_urls.txt --folder pins
+# #1 タクシー(HERO)
+https://pin.it/66SxOU6mY
+# #2 マンホールの蒸気
+https://pin.it/16DlLLkyr
+# #3 Lafayette St標識
+https://pin.it/3lxHfkfuO
+# #4 Broome/Greene標識(SIGN)
+https://pin.it/wzCcRTPel
+# #5 Walker St標識
+https://pin.it/7HFgkQ2Su
+# #6 Apollo劇場ネオン
+https://pin.it/2OPhryGKb
+# #7 Chicago劇場看板(不使用)
+https://pin.it/1PSHKu5yN
+# #8 レコード群(VINYL)
+https://pin.it/4vO1ooXVX
+# #9 ツインタワー+自由の女神
+https://pin.it/3ROLkVXMM
+# #10 NYCスカイライン(BG-PANEL)
+https://pin.it/4ra41LRoN
+# #11 Brooklyn地図(FLOOR)
+https://pin.it/6h67YRPom
+# #12 ナンバープレート壁(不使用)
+https://pin.it/3habbFiqa
+# #13 155TH STグラフィティ(PANEL-C)
+https://pin.it/1n9ONyU0J
+# #14 STOP標識(POSTER)
+https://pin.it/xTh7WSwBM
+# #15 グラフィティ電車
+https://pin.it/373s2SNDu
+# #16 レンガ壁+非常階段(BLDG-L)
+https://pin.it/1alby33XW
+# #17 ニューススタンド(MID-R)
+https://pin.it/42MXmcD41
+# #18 サックス奏者(FIG-C)
+https://pin.it/7jEqB81Na
+# #19 フェンス越しの街並み(不使用)
+https://pin.it/6Ib7phEJZ
+# ??? 割り当て表に無いURL (貼り付け時に#19と同じ行に連結されていた)
+https://pin.it/2EMeQE5dI
+# #20 スピーカー壁+子ども(FIG-L)
+https://pin.it/7wB4qoXmZ
+# #21 ラジカセ(FG-2)
+https://pin.it/1NDHpCOlP
+# #22 レトロマイク(TOP-ACCENT)
+https://pin.it/3C3ZkIsj4
