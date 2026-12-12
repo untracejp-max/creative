@@ -65,3 +65,27 @@ A check in CI that fails the build if any of these remain: the text 【仮】 in
 2. A privacy policy the shop approves, and a short terms/disclaimer page if wanted.
 3. The domain, and who owns the Vercel, Supabase and Resend accounts. Claude cannot create accounts, buy the domain or paste live keys.
 4. A go from the user once the above is done and the preflight passes.
+
+---
+
+## Cloudflare (decided 2026-12-12)
+
+Host: **Cloudflare Workers** via vinext (the Next.js API on Vite). Chosen with the user: no response cache, no image optimization (can be added later). Database: **D1**. Mail: Cloudflare Email Service (not wired yet).
+
+Done and checked locally (workerd runtime, not live):
+- `vinext check` 100% compatible. `npm run build` passes, `tsc` clean.
+- All 52 e2e tests pass against `vite preview` (the Workers runtime).
+- Contact form saves to D1 (`migrations/0001_init.sql`, binding `DB`, database name `hareto-ke-db`). Four test rows were written to the **local** simulated database only.
+- The old file-based storage (`node:fs`) is gone, so the "read-only disk" risk in the blockers list above no longer applies.
+- Scripts now: `npm run dev | build | start | deploy`.
+
+Local database setup (each fresh clone): start `npm run start`, then apply `migrations/0001_init.sql` through the local explorer API, `POST /cdn-cgi/local/explorer/api/d1/database/DB-hareto-ke-site/raw` with `{"sql": ...}`. The `cf d1 migrations apply` command refuses the local simulated ID.
+
+Still to do before going live (nothing below was run):
+1. **Account check:** the Cloudflare account connected to this session is not the same one as the Claude login email. Confirm it is the shop's or the owner's intended account.
+2. `npm run deploy` creates the Worker `hareto-ke-site` and the D1 database `hareto-ke-db` on first run. It does **not** apply migrations: run `migrations/0001_init.sql` against the remote database once (`cf d1 migrations apply <database-id>`, id shown after creation).
+3. Email: onboard the sending domain to Cloudflare Email Service (needs the domain on Cloudflare DNS), add a `send-email` binding, and send the shop notification plus auto-reply from the form action. Until then inquiries are stored, not mailed. **The owner would not be told about a new inquiry**, so do not announce the site before this step or check the table daily.
+4. Turnstile site and secret keys (Cloudflare dashboard), then verify the token in the form action. Rate limit via the Workers rate-limit binding.
+5. `noindex` while 【仮】 content remains: add `robots` metadata and block the `*.workers.dev` URL from indexing. A deploy to `workers.dev` is public to anyone with the link.
+6. The deploy gate for 【仮】, the real TableCheck URL, self-hosted fonts, privacy and terms pages (see blockers above).
+7. Custom domain: if the domain's DNS is on Cloudflare, add it as a custom domain on the Worker; no A or CNAME records to set by hand.

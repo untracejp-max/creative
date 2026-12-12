@@ -1,7 +1,5 @@
 // Fake data layer. Same signatures the Supabase version will have (see replica/schema.sql),
 // so swapping it in changes no screen code. Everything marked 【仮】 is a placeholder.
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
 
 export type Shop = {
   name: string; kana: string; tagline: string; concept: string;
@@ -51,13 +49,13 @@ export async function listNews(category?: string) {
 export async function getNews(id: string) { return news.find((n) => n.id === id) ?? null; }
 export async function getMenu() { return menu; }
 
-// Writes to .data/inquiries.json (git-ignored). Real version: insert into `inquiries` and send mail.
+// D1 (SQLite on Cloudflare). Schema: migrations/0001_init.sql.
+// Real mail (Cloudflare Email Service) is a separate step, see replica/deploy.md.
 export async function saveInquiry(input: InquiryInput) {
-  const dir = path.join(process.cwd(), '.data');
-  await fs.mkdir(dir, { recursive: true });
-  const file = path.join(dir, 'inquiries.json');
-  let rows: unknown[] = [];
-  try { rows = JSON.parse(await fs.readFile(file, 'utf8')); } catch { /* first write */ }
-  rows.push({ ...input, privacyConsentedAt: new Date().toISOString(), createdAt: new Date().toISOString() });
-  await fs.writeFile(file, JSON.stringify(rows, null, 2));
+  const { env } = await import('cloudflare:workers');
+  const db = (env as unknown as { DB: D1Database }).DB;
+  await db
+    .prepare('insert into inquiries (id, name, phone, email, message, privacy_consented_at) values (?1, ?2, ?3, ?4, ?5, ?6)')
+    .bind(crypto.randomUUID(), input.name, input.phone, input.email, input.message, new Date().toISOString())
+    .run();
 }

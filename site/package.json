@@ -2,25 +2,36 @@
   "name": "hareto-ke-site",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build",
-    "start": "next start -p 3000",
-    "typecheck": "tsc --noEmit"
+    "dev": "vite dev --port 3000",
+    "build": "vite build",
+    "start": "vite preview --port 3000",
+    "typecheck": "tsc --noEmit",
+    "deploy": "vinext-cloudflare deploy",
+    "db:local": "echo 'apply migrations/*.sql to the local D1 via the explorer API; see replica/deploy.md'"
   },
   "dependencies": {
+    "@vinext/cloudflare": "^1.5.1",
     "next": "^15.1.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.8"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
     "autoprefixer": "^10.4.20",
+    "cf": "^1.1.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.0"
-  }
+    "typescript": "^5.7.0",
+    "vite": "^8.3.0"
+  },
+  "type": "module"
 }
