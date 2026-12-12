@@ -1,0 +1,6 @@
+
+# Pinterest downloader: セッション情報(Cookie)と取得物はコミットしない
+user_data/
+downloads/
+__pycache__/
+.pytest_cache/
