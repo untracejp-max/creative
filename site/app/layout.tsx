@@ -3,7 +3,9 @@ import './globals.css';
 import { Shell } from '@/components/Shell';
 import { getShop } from '@/lib/data';
 
+// 【仮】 content still on the site: keep it out of search engines until the owner's content is in.
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: { default: '霽と褻 -ハレトケ- | 長野市の焼肉', template: '%s | 霽と褻 -ハレトケ-' },
   description: '長野市南千歳の焼肉店、霽と褻（ハレトケ）の公式サイト。【仮】',
 };

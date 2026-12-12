@@ -89,3 +89,14 @@ Still to do before going live (nothing below was run):
 5. `noindex` while 【仮】 content remains: add `robots` metadata and block the `*.workers.dev` URL from indexing. A deploy to `workers.dev` is public to anyone with the link.
 6. The deploy gate for 【仮】, the real TableCheck URL, self-hosted fonts, privacy and terms pages (see blockers above).
 7. Custom domain: if the domain's DNS is on Cloudflare, add it as a custom domain on the Worker; no A or CNAME records to set by hand.
+
+### Status 2026-12-12 (option A: preview deploy to workers.dev)
+
+- noindex added (robots meta, `public/robots.txt` Disallow, `public/_headers` X-Robots-Tag) so a preview does not get into search results.
+- **Not deployed.** The sandbox cannot reach the Cloudflare API without an API token, and the user declined the credential form. Nothing was created in the Cloudflare account.
+- Deploy from the owner's own machine (their login, nothing secret passes through the chat):
+  1. `git clone` the repo, `git checkout claude/pensive-pascal-arw526`, `cd site`, `npm install`
+  2. `npx cf login` (browser sign-in to the intended Cloudflare account)
+  3. `npm run deploy` (creates Worker `hareto-ke-site` and database `hareto-ke-db`, prints the `*.workers.dev` URL)
+  4. `npx cf d1 migrations apply <database-id>` with the id printed or shown by `npx cf d1 list`
+  5. Open the URL on desktop and phone, send one test inquiry, then check the row: `npx cf d1 execute <database-id> --command "select * from inquiries"`.
