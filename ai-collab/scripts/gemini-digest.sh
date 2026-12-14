@@ -4,6 +4,8 @@
 #   gemini-digest.sh summary <file|dir>...   資料・コードの要約
 #   gemini-digest.sh log <file>              ログの原因候補抽出
 #   gemini-digest.sh research "<テーマ>"     調査
+#   gemini-digest.sh pack <file|dir>...      CLI不要。デスクトップアプリ等に貼る用の
+#                                            「指示＋入力」を digests/pack-*.md に作る
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -14,9 +16,10 @@ SECRET_RE='sk_live_|sk_test_|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_
 
 die() { echo "エラー: $*" >&2; exit 1; }
 
-command -v gemini >/dev/null 2>&1 || die "gemini CLI が見つかりません。インストール・ログイン後に再実行してください（npm i -g @google/gemini-cli）。"
-
 mode="${1:-}"; shift || true
+if [ "$mode" != "pack" ]; then
+  command -v gemini >/dev/null 2>&1 || die "gemini CLI が見つかりません。インストール・ログイン後に再実行するか、pack モードを使ってください。"
+fi
 [ -n "$mode" ] || die "モードを指定してください: summary | log | research"
 [ $# -ge 1 ] || die "引数がありません"
 
@@ -38,7 +41,7 @@ collect_input() {
 }
 
 case "$mode" in
-  summary) tmpl="$PROMPTS/gemini-summary.md"; name="$(slug "$(basename "$1")")"; input="$(collect_input "$@")" ;;
+  summary|pack) tmpl="$PROMPTS/gemini-summary.md"; name="$(slug "$(basename "$1")")"; input="$(collect_input "$@")" ;;
   log)     tmpl="$PROMPTS/gemini-log.md";     name="$(slug "$(basename "$1")")"; input="$(tail -c "$MAX_BYTES" "$1")" ;;
   research) tmpl="$PROMPTS/gemini-research.md"; name="$(slug "$1")"; input="" ;;
   *) die "不明なモード: $mode" ;;
@@ -54,6 +57,15 @@ fi
 prompt="$(sed -e "s|{{NAME}}|$name|g" -e "s|{{THEME}}|${1//|/\\|}|g" "$tmpl")"
 out="$OUT_DIR/${stamp}-${mode}-${name}.md"
 mkdir -p "$OUT_DIR"
+
+if [ "$mode" = "pack" ]; then
+  out="$OUT_DIR/pack-${stamp}-${name}.md"
+  mkdir -p "$OUT_DIR"
+  printf '%s\n\n--- 入力 ---\n%s\n' "$prompt" "$input" > "$out"
+  echo "作成: ${out#"$ROOT"/}（${#input} 文字の入力）"
+  echo "次: この中身をデスクトップアプリに貼り、返答を ai-collab/digests/${stamp}-summary-${name}.md として保存してください。pack-*.md は保存後に削除してOKです。"
+  exit 0
+fi
 
 if [ -n "$input" ]; then
   printf '%s\n\n--- 入力 ---\n%s\n' "$prompt" "$input" | gemini -p "指示と入力は標準入力にあります。指示に従って出力してください。" > "$out"

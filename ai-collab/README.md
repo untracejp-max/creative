@@ -47,6 +47,11 @@ ai-collab/scripts/gemini-digest.sh log build.log
 ai-collab/scripts/gemini-digest.sh research "Stripe PayPay の有効化手順"
 ```
 
+- CLI を使わず**デスクトップアプリ／Webアプリ**で行う場合：
+  ```bash
+  ai-collab/scripts/gemini-digest.sh pack miraie/
+  ```
+  できた `ai-collab/digests/pack-*.md`（指示＋入力）をアプリに貼り、返答を `ai-collab/digests/<日付>-summary-<名前>.md` に保存する（pack は git 管理外）。
 - 前提：`gemini` CLI がインストール済みでログイン済み。無ければスクリプトが案内を出して止まる。
 - 秘密情報らしき文字列（`sk_live`、`AKIA…`、`-----BEGIN` など）を検出したら送信しない。
 - Gemini の出力は誤りを含みうる。**事実・数値・仕様は digest 末尾の「要確認」を確認してから実装する。**
