@@ -10,10 +10,10 @@
  * - 見た目は既存の体験談カード(.tp-exp)と同じ。クリックは GA4 に univ_post_click(post_slug, page_path) で送る。
  * - 本体スニペット [tp_univ_page] は触らず do_shortcode_tag フィルターで差し込む。無効化すれば元に戻る。
  *
- * MRSA_SCHOOL_POSTS_LIVE が false の間は、ログイン中の編集者か ?univ_posts=1 のときだけ表示。
+ * 2026-12-14 公開済み(true)。MRSA_SCHOOL_POSTS_LIVE が false の間は、ログイン中の編集者か ?univ_posts=1 のときだけ表示。
  */
 if (!defined('MRSA_SCHOOL_POSTS_LIVE')) {
-    define('MRSA_SCHOOL_POSTS_LIVE', false);
+    define('MRSA_SCHOOL_POSTS_LIVE', true);
 }
 if (!defined('MRSA_SCHOOL_POSTS_MAX')) {
     define('MRSA_SCHOOL_POSTS_MAX', 4);
