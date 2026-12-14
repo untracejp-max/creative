@@ -57,6 +57,15 @@ ai-collab/scripts/gemini-digest.sh research "Stripe PayPay の有効化手順"
 - Gemini の出力は誤りを含みうる。**事実・数値・仕様は digest 末尾の「要確認」を確認してから実装する。**
 - Gemini が使えない環境（Claude Code のクラウド実行など）では、ユーザーか Muse が手元で実行し、できた digest をコミットする。
 
+## 自動化（Mac の Claude Code で使う）
+
+前提：Mac で `gemini` を一度起動し、「Login with Google」でログインしておく（API キー不要）。
+
+- **`/digest <パス>`**：Claude Code のスラッシュコマンド（`.claude/commands/digest.md`）。Gemini で digest を作り、digest だけ読んで要点と「要確認」を返す。ログは `/digest log <ファイル>`、調査は `/digest research "<テーマ>"`。
+- **大きいファイルのガード**（`ai-collab/scripts/guard-big-read.sh`、`.claude/settings.json` の PreToolUse フック）：40,000 バイト超の `.md/.txt/.log/.csv/.json/.html` を丸ごと Read しようとすると、digest を案内する。部分読み（offset/limit）、digest・STATUS・brief・設定は対象外。
+  - 既定は**案内のみ**（`warn`）。環境変数で切り替え：`AI_COLLAB_HOOK_MODE=block`（読み込みを止める）／`off`、`AI_COLLAB_BIG_BYTES=<バイト数>`（しきい値）。
+- Gemini が使えない環境（クラウド実行など）では `/digest` は失敗する。その場合は上の `pack` を使う。
+
 ## 使用量を減らす運用ルール（Claude Code 側）
 
 - 先に `STATUS.md` と brief を読む。リポジトリ全体の探索はしない。
