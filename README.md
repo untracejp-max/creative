@@ -6,4 +6,8 @@
 
 - フェザーガード：[feather-guard/STATUS.md](feather-guard/STATUS.md)
 
+## AI連携スキーム（Muse × Gemini × Claude Code）
+
+Claude Code の使用量を減らすための役割分担と手順：[ai-collab/README.md](ai-collab/README.md)
+
 このリポジトリは公開です。秘密情報や個人情報は書かないでください。
