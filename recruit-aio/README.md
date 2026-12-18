@@ -1,0 +1,31 @@
+# サロンリクルートAIエージェント 本番(P1:計測バッチ+API)
+
+準備書 `本番化_実装準備書.md` の P1 に当たる部分。PHP 8 + MariaDB(Xserver想定)。依存パッケージなし。
+
+## 構成
+- `sql/schema.sql` … DB表(全表 `tenant_id`、個人情報なし)
+- `seed/*.json` … 質問42問・確認用25問・事実・店舗・自社URL台帳(**公開リポジトリのためGit管理外**。実データは `recruit-ai-prod/seed/`、サーバーにだけ置く。正はjson。差し替えて `bin/seed.php` を再実行すれば更新)
+- `src/` … 自社URL判定(`UrlClassifier`)、名前判定(`NameJudge`)、集計(`Metrics`)、上限額(`Budget`)、ChatGPT/Gemini取得、判定LLM、`Pipeline`(月次バッチ)、`Api`
+- `bin/` … `install` `seed` `create_user` `run`(cron)
+- `public/` … Webの公開ルート(`/api/*` のみ)。`src` `seed` `config` はWebから見えない場所に置く
+
+## 配置(FTP)
+1. サブドメインの公開フォルダを `recruit-aio/public` に向ける(`src` `seed` `config` が公開されないようにする)
+2. `config/config.sample.php` を `config/config.php` にコピーして値を入れる(**リポジトリには入れない**)。可能ならWebルート外に置き `AIO_CONFIG` で指定
+3. `php bin/install.php` → `php bin/seed.php` → `AIO_NEW_PASSWORD='12文字以上' php bin/create_user.php 管理者ID`
+4. 試し計測: `php bin/run.php 2026-12 --limit=10`(AIOを10回だけ呼ぶ)
+5. cron(月1回の例): `0 3 1 * * php /path/recruit-aio/bin/run.php`(途中で止まっても再実行で続きから)
+
+## 費用の安全装置
+月の上限(`budget_yen`、既定10,000円)で停止して通知、90%で警告。単価(`pricing`)が未設定のモデルは費用を見積れないため**停止**する(上限管理を黙って外さない)。
+
+## テスト
+`php tests/run.php`(判定ロジックは常に実行)。DBが要る統合テストは
+`AIO_TEST_DSN='mysql:host=127.0.0.1;dbname=テスト用DB' AIO_TEST_USER=.. AIO_TEST_PASS=.. php tests/run.php`(**テスト用DBの全表を空にする**ので本番DBに向けない)。
+
+## 未確認・仮の点(実キーでの疎通前)
+- OpenAI/GeminiのAPI形式・モデル名・単価は公式ドキュメントで再確認して `config.php` に入れる(合成レスポンスでのパース試験のみ済み)
+- 3種目のAI(Google AI概要 or Copilot)は未実装。2種で開始
+- 競合4社は未確定(`seed/competitors.json` を置けば取り込む。形: `{"competitors":[{"name":"..","aliases":[".."]}]}`)
+- 判定の誤り許容は仮に90%以上(20件の抜き取り確認は人手)
+- 確認用25問の実行・情報一致、GA4/GSC、応募〜定着、画面のAPI接続は次段階
