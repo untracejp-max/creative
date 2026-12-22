@@ -38,6 +38,16 @@ check('前月も返る(母数つき)', 20, $m['body']['data']['previous'][0]['nu
 check('月省略は最新月', '2026-12', $api->handle('GET', '/metrics', [], [], $s)['body']['data']['month']);
 check('月の形式が不正は400', 400, $api->handle('GET', '/metrics', ['month' => "2026-12' OR 1=1"], [], $s)['status']);
 
+// パスワード変更
+check('CSRFなしのパスワード変更は403', 403, $api->handle('POST', '/password', [], ['current_password' => 'correct-horse-battery', 'new_password' => 'new-password-1234'], $s, '')['status']);
+check('現在のパスワードが違うと403', 403, $api->handle('POST', '/password', [], ['current_password' => 'wrong-password-x', 'new_password' => 'new-password-1234'], $s, $s['csrf'])['status']);
+check('12文字未満は400', 400, $api->handle('POST', '/password', [], ['current_password' => 'correct-horse-battery', 'new_password' => 'short'], $s, $s['csrf'])['status']);
+check('パスワード変更は成功', 200, $api->handle('POST', '/password', [], ['current_password' => 'correct-horse-battery', 'new_password' => 'new-password-1234'], $s, $s['csrf'])['status']);
+$sx = [];
+check('変更後、新パスワードでログインできる', 200, $api->handle('POST', '/login', [], ['login_id' => 'admin', 'password' => 'new-password-1234'], $sx, '', '5.5.5.5')['status']);
+check('変更後、旧パスワードでは入れない', 401, $api->handle('POST', '/login', [], ['login_id' => 'admin', 'password' => 'correct-horse-battery'], $sx, '', '5.5.5.5')['status']);
+$api->handle('POST', '/password', [], ['current_password' => 'new-password-1234', 'new_password' => 'correct-horse-battery'], $sx, $sx['csrf']);   // 以降のテストのため元に戻す
+
 check('CSRFなしのログアウトは403', 403, $api->handle('POST', '/logout', [], [], $s, '')['status']);
 check('CSRF付きのログアウトは成功しセッションが空', [200, []], (function () use ($api, &$s) {
     $r = $api->handle('POST', '/logout', [], [], $s, $s['csrf']);

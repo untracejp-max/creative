@@ -23,7 +23,7 @@
 - 1件=1行(`applications`)。**氏名・連絡先・自由記入欄は持たない**。登録すると受付番号(例 `2026-001`)がつき、本人との対応はツールの外で管理する。削除した番号は使い回さない
 - 進捗は段階ごとの日付(応募→面接→内定→入社→定着)。定着は入社から3か月以後に入れられる。途中の終わり方は辞退・不採用、入社後は退職
 - 集計は応募した月で区切り、その応募がどこまで進んだかを数える。変更の前後は `audit_log` に残る
-- 画面は `assets/api.js` → `assets/applications.js` を読み込み、`AioApplications.mount(要素, {from, to})`。先に `AioApi.login()` か `AioApi.me()` が要る
+- 画面部品は `assets/applications.js` と `.css`。画面側が `window.AioApi`(`get(path, params)` と `post(path, body)`。失敗時は `Error`)を用意し、ログイン後に `AioApplications.mount(要素)` を呼ぶ
 - 設置済みのサーバーには `applications` 表を足すだけ(`schema.sql` は何度流しても安全。以前の `applications_agg` は未使用)
 
 ## テスト

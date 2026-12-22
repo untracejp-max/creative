@@ -41,6 +41,9 @@ final class Api
                     $session = [];
                     return $this->ok(['loggedOut' => true]);
                 }
+                if ($path === '/password') {
+                    return $this->changePassword($body, $session);
+                }
             }
             if ($method !== 'GET' && $method !== 'POST') {
                 return $this->err(405, '許可されていない操作です');
@@ -90,6 +93,41 @@ final class Api
         $session = ['user' => $loginId, 'csrf' => bin2hex(random_bytes(16))];   // 認証後はセッションIDの再生成を呼び出し側で行う
         $this->audit($loginId, 'login');
         return $this->ok(['user' => $loginId, 'csrf' => $session['csrf'], 'regenerate' => true]);
+    }
+
+    /** ログイン中の本人のパスワード変更。現在のパスワードの確認と12文字以上が必要。 @param array<string,mixed> $body @param array<string,mixed> $session */
+    private function changePassword(array $body, array $session): array
+    {
+        $current = (string)($body['current_password'] ?? '');
+        $new = (string)($body['new_password'] ?? '');
+        if ($current === '' || strlen($current) > 200) {
+            return $this->err(400, '現在のパスワードを入力してください');
+        }
+        if (strlen($new) < 12 || strlen($new) > 200) {
+            return $this->err(400, '新しいパスワードは12文字以上にしてください');
+        }
+        if ($new === $current) {
+            return $this->err(400, '現在と違うパスワードにしてください');
+        }
+        $user = (string)$session['user'];
+        $lockFile = $this->storageDir . '/pw_' . hash('sha256', $this->tenantId . '|' . $user) . '.json';
+        $state = is_file($lockFile) ? (json_decode((string)file_get_contents($lockFile), true) ?: []) : [];
+        if (($state['locked_until'] ?? 0) > time()) {
+            return $this->err(429, 'しばらくしてからもう一度お試しください');
+        }
+        $st = $this->pdo->prepare('SELECT password_hash FROM users WHERE tenant_id=? AND login_id=?');
+        $st->execute([$this->tenantId, $user]);
+        $hash = $st->fetchColumn();
+        if (!is_string($hash) || !password_verify($current, $hash)) {
+            $fails = (int)($state['fails'] ?? 0) + 1;
+            file_put_contents($lockFile, json_encode(['fails' => $fails, 'locked_until' => $fails >= self::MAX_LOGIN_FAILS ? time() + self::LOCK_SECONDS : 0]), LOCK_EX);
+            return $this->err(403, '現在のパスワードが違います');
+        }
+        @unlink($lockFile);
+        $this->pdo->prepare('UPDATE users SET password_hash=? WHERE tenant_id=? AND login_id=?')
+            ->execute([password_hash($new, PASSWORD_DEFAULT), $this->tenantId, $user]);
+        $this->audit($user, 'password_change');
+        return $this->ok(['changed' => true]);
     }
 
     private function months(): array
