@@ -191,18 +191,29 @@ CREATE TABLE IF NOT EXISTS gsc_ai_pages (
   PRIMARY KEY (tenant_id, month, page(200))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE IF NOT EXISTS applications_agg (
+-- 応募1件=1行。氏名・連絡先・自由記入欄は持たない(本人との対応は受付番号だけで、ツールの外で管理する)。
+-- 今の段階は、日付が入っているいちばん先の段階から決まる(段階の列を別に持つと日付とずれるため持たない)。
+CREATE TABLE IF NOT EXISTS applications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
   tenant_id VARCHAR(32) NOT NULL,
-  month CHAR(7) NOT NULL,
-  store VARCHAR(100) NOT NULL,
-  job_kind VARCHAR(40) NOT NULL,
-  channel VARCHAR(60) NOT NULL,
-  applied INT NOT NULL DEFAULT 0,
-  interviewed INT NOT NULL DEFAULT 0,
-  offered INT NOT NULL DEFAULT 0,
-  joined INT NOT NULL DEFAULT 0,
-  retained_3m INT NOT NULL DEFAULT 0,
-  PRIMARY KEY (tenant_id, month, store, job_kind, channel)
+  receipt_year SMALLINT NOT NULL,
+  receipt_seq INT NOT NULL,
+  job_kind ENUM('new','mid','part') NOT NULL,
+  store_id INT NULL,
+  channel VARCHAR(40) NOT NULL,
+  known_via VARCHAR(20) NULL,
+  applied_on DATE NOT NULL,
+  interviewed_on DATE NULL,
+  offered_on DATE NULL,
+  joined_on DATE NULL,
+  retained_on DATE NULL,
+  outcome ENUM('withdrawn','rejected','left') NULL,
+  outcome_on DATE NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  UNIQUE KEY uq_receipt (tenant_id, receipt_year, receipt_seq),
+  KEY ix_app_applied (tenant_id, applied_on)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS audit_log (

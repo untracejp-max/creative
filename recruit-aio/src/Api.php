@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Aio;
 
 /**
- * 管理画面用の読み取りAPI。HTTPから切り離してあり、テストでは配列で呼ぶ。
+ * 管理画面用のAPI(計測結果は読み取りのみ、応募は登録・更新あり)。HTTPから切り離してあり、テストでは配列で呼ぶ。
  * 認証: セッション(password_verify)。状態を変える操作(ログアウト含む)はCSRFトークン必須。
  * 応答は {ok, data|error} の形にそろえる。内部エラーの詳細は返さない。
  */
@@ -52,6 +52,7 @@ final class Api
                 $method === 'GET' && $path === '/answers' => $this->answers($query),
                 $method === 'GET' && $path === '/unknown_urls' => $this->unknownUrls(),
                 $method === 'GET' && $path === '/runs' => $this->runs(),
+                preg_match('#^/applications(/|$)#', $path) === 1 => $this->applications($method, $path, $query, $body, (string)$session['user']),
                 default => $this->err(404, '見つかりません'),
             };
         } catch (\InvalidArgumentException $e) {
@@ -156,6 +157,13 @@ final class Api
         $st = $this->pdo->prepare('SELECT run_month, kind, status, started_at, finished_at, cost_yen, note FROM runs WHERE tenant_id=? ORDER BY run_month DESC LIMIT 24');
         $st->execute([$this->tenantId]);
         return $this->ok(['runs' => $st->fetchAll()]);
+    }
+
+    /** @param array<string,mixed> $query @param array<string,mixed> $body */
+    private function applications(string $method, string $path, array $query, array $body, string $actor): array
+    {
+        $data = (new Applications($this->pdo, $this->tenantId))->handle($method, $path, $query, $body, $actor);
+        return $data === null ? $this->err(404, '見つかりません') : $this->ok($data);
     }
 
     private function month(mixed $m): string

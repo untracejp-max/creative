@@ -7,7 +7,7 @@
 - `seed/*.json` … 質問42問・確認用25問・事実・店舗・自社URL台帳(**公開リポジトリのためGit管理外**。実データは `recruit-ai-prod/seed/`、サーバーにだけ置く。正はjson。差し替えて `bin/seed.php` を再実行すれば更新)
 - `src/` … 自社URL判定(`UrlClassifier`)、名前判定(`NameJudge`)、集計(`Metrics`)、上限額(`Budget`)、ChatGPT/Gemini取得、判定LLM、`Pipeline`(月次バッチ)、`Api`
 - `bin/` … `install` `seed` `create_user` `run`(cron)
-- `public/` … Webの公開ルート(`/api/*` のみ)。`src` `seed` `config` はWebから見えない場所に置く
+- `public/` … Webの公開ルート(`/api/*` と `assets/`)。`src` `seed` `config` はWebから見えない場所に置く
 
 ## 配置(FTP)
 1. サブドメインの公開フォルダを `recruit-aio/public` に向ける(`src` `seed` `config` が公開されないようにする)
@@ -19,6 +19,13 @@
 ## 費用の安全装置
 月の上限(`budget_yen`、既定10,000円)で停止して通知、90%で警告。単価(`pricing`)が未設定のモデルは費用を見積れないため**停止**する(上限管理を黙って外さない)。
 
+## 応募の登録と進捗
+- 1件=1行(`applications`)。**氏名・連絡先・自由記入欄は持たない**。登録すると受付番号(例 `2026-001`)がつき、本人との対応はツールの外で管理する。削除した番号は使い回さない
+- 進捗は段階ごとの日付(応募→面接→内定→入社→定着)。定着は入社から3か月以後に入れられる。途中の終わり方は辞退・不採用、入社後は退職
+- 集計は応募した月で区切り、その応募がどこまで進んだかを数える。変更の前後は `audit_log` に残る
+- 画面は `assets/api.js` → `assets/applications.js` を読み込み、`AioApplications.mount(要素, {from, to})`。先に `AioApi.login()` か `AioApi.me()` が要る
+- 設置済みのサーバーには `applications` 表を足すだけ(`schema.sql` は何度流しても安全。以前の `applications_agg` は未使用)
+
 ## テスト
 `php tests/run.php`(判定ロジックは常に実行)。DBが要る統合テストは
 `AIO_TEST_DSN='mysql:host=127.0.0.1;dbname=テスト用DB' AIO_TEST_USER=.. AIO_TEST_PASS=.. php tests/run.php`(**テスト用DBの全表を空にする**ので本番DBに向けない)。
@@ -28,4 +35,4 @@
 - 3種目のAI(Google AI概要 or Copilot)は未実装。2種で開始
 - 競合4社は未確定(`seed/competitors.json` を置けば取り込む。形: `{"competitors":[{"name":"..","aliases":[".."]}]}`)
 - 判定の誤り許容は仮に90%以上(20件の抜き取り確認は人手)
-- 確認用25問の実行・情報一致、GA4/GSC、応募〜定着、画面のAPI接続は次段階
+- 確認用25問の実行・情報一致、GA4/GSC、他の画面のAPI接続は次段階
