@@ -6,6 +6,7 @@ require __DIR__ . '/../../src/autoload.php';
 use Aio\Api;
 use Aio\Config;
 use Aio\Db;
+use Aio\OpenAccess;
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -24,6 +25,7 @@ try {
         'path' => '/',
     ]);
     session_start();
+    $_SESSION = OpenAccess::apply($_SESSION, is_file(__DIR__ . '/../../config/no_login'), $_SERVER);
 
     $path = '/' . trim((string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH)), '/');
     $path = preg_replace('#^.*?/api(?=/)#', '', $path) ?: '/';
