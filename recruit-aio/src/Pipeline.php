@@ -111,6 +111,10 @@ final class Pipeline
             $this->saveCitations($answerId, $res->citations);
             $this->saveJudgements($answerId, $tenantName, $hit, $j, $judgeYen);
             $this->pdo->prepare('UPDATE runs SET cost_yen = cost_yen + ? WHERE id=?')->execute([$callYen + $judgeYen, $runId]);
+            $ledger = new Ledger($this->pdo, $this->tenantId);
+            $month = (string)$this->one('SELECT run_month FROM runs WHERE id=?', [$runId])['run_month'];
+            $ledger->record($month, 'measure', $engine->id(), $engine->model(), $callYen, $res->inputTokens, $res->outputTokens, $res->searchCalls, $runId);
+            $ledger->record($month, 'judge', 'openai', $this->judgeModel, $judgeYen, $j['inputTokens'], $j['outputTokens'], 0, $runId);
             $this->pdo->commit();
         } catch (\Throwable $e) {
             $this->pdo->rollBack();
@@ -246,9 +250,7 @@ final class Pipeline
 
     private function spentInMonth(string $month): float
     {
-        $st = $this->pdo->prepare('SELECT COALESCE(SUM(cost_yen),0) FROM runs WHERE tenant_id=? AND run_month=?');
-        $st->execute([$this->tenantId, $month]);
-        return (float)$st->fetchColumn();
+        return (new Ledger($this->pdo, $this->tenantId))->monthTotal($month);   // 計測・判定・チャットの合算
     }
 
     /** @param list<mixed> $params @return array<string,mixed> */

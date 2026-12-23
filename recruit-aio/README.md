@@ -36,6 +36,13 @@
 - 画面部品は `assets/tasks.js` と `.css`(入力の窓は `applications.css` を使う)。ログイン後に `AioTasks.mount(要素)`。ほかの画面は `AioTasks.list()` を読み、変更は window の `aio:tasks` で知る
 - 設置済みのサーバーには `tasks` 表を足すだけ
 
+## 使用額の台帳(上限の合算)
+計測・判定・チャット(Claude)など、AI利用料はすべて `usage_ledger` に円で記録し、**月の上限(既定10,000円)を合算で守る**。
+- 計測は月初に走るので優先して守る。チャットは `Ledger::chatAllowed()` で「上限 − 計測の予約分(まだ使っていない分)」の範囲だけ動かす。計測が完了した月は予約を解く
+- チャットの実装側は、呼び出しの前に `chatAllowed()`、後に `Ledger::record($month,'chat','anthropic',$model,$yen,...)` を呼ぶこと。上限に達したら「今月の上限に達しました」を返す
+- `GET /api/usage?month=YYYY-MM` で用途別の合計と上限を返す
+- 上限額は `tenants.monthly_budget_yen`。最初の1〜2か月は15,000円にして実費を見る案(未決)
+
 ## テスト
 `php tests/run.php`(判定ロジックは常に実行)。DBが要る統合テストは
 `AIO_TEST_DSN='mysql:host=127.0.0.1;dbname=テスト用DB' AIO_TEST_USER=.. AIO_TEST_PASS=.. php tests/run.php`(**テスト用DBの全表を空にする**ので本番DBに向けない)。
