@@ -26,6 +26,12 @@
 - 画面部品は `assets/applications.js` と `.css`。画面側が `window.AioApi`(`get(path, params)` と `post(path, body)`。失敗時は `Error`)を用意し、ログイン後に `AioApplications.mount(要素)` を呼ぶ
 - 設置済みのサーバーには `applications` 表を足すだけ(`schema.sql` は何度流しても安全。以前の `applications_agg` は未使用)
 
+## 改善タスク
+- 1件=1行(`tasks`)。手で足す。種類は「直す」(正しい情報に合わせる)と「施策」(新しく足す)で、選べる状態が違う(`src/Tasks.php` の `STATUSES`)
+- 店舗が空なら全店共通。状態を変えた日は `status_on`、変更の前後は `audit_log` に残る。人の名前や連絡先は書かない
+- 画面部品は `assets/tasks.js` と `.css`(入力の窓は `applications.css` を使う)。ログイン後に `AioTasks.mount(要素)`。ほかの画面は `AioTasks.list()` を読み、変更は window の `aio:tasks` で知る
+- 設置済みのサーバーには `tasks` 表を足すだけ
+
 ## テスト
 `php tests/run.php`(判定ロジックは常に実行)。DBが要る統合テストは
 `AIO_TEST_DSN='mysql:host=127.0.0.1;dbname=テスト用DB' AIO_TEST_USER=.. AIO_TEST_PASS=.. php tests/run.php`(**テスト用DBの全表を空にする**ので本番DBに向けない)。

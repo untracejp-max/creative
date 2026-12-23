@@ -56,6 +56,7 @@ final class Api
                 $method === 'GET' && $path === '/unknown_urls' => $this->unknownUrls(),
                 $method === 'GET' && $path === '/runs' => $this->runs(),
                 preg_match('#^/applications(/|$)#', $path) === 1 => $this->applications($method, $path, $query, $body, (string)$session['user']),
+                preg_match('#^/tasks(/|$)#', $path) === 1 => $this->tasks($method, $path, $body, (string)$session['user']),
                 default => $this->err(404, '見つかりません'),
             };
         } catch (\InvalidArgumentException $e) {
@@ -201,6 +202,13 @@ final class Api
     private function applications(string $method, string $path, array $query, array $body, string $actor): array
     {
         $data = (new Applications($this->pdo, $this->tenantId))->handle($method, $path, $query, $body, $actor);
+        return $data === null ? $this->err(404, '見つかりません') : $this->ok($data);
+    }
+
+    /** @param array<string,mixed> $body */
+    private function tasks(string $method, string $path, array $body, string $actor): array
+    {
+        $data = (new Tasks($this->pdo, $this->tenantId))->handle($method, $path, $body, $actor);
         return $data === null ? $this->err(404, '見つかりません') : $this->ok($data);
     }
 
