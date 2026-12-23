@@ -1,0 +1,4 @@
+# Xserver(Apache)用: /api/... を public/api/index.php へ
+RewriteEngine On
+RewriteRule ^api/ api/index.php [L]
+Options -Indexes
