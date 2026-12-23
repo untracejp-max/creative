@@ -216,6 +216,26 @@ CREATE TABLE IF NOT EXISTS applications (
   KEY ix_app_applied (tenant_id, applied_on)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 改善タスク1件=1行。手で足す(月1〜2件)。store_id が空なら全店共通。status の値は src/Tasks.php の STATUSES。
+CREATE TABLE IF NOT EXISTS tasks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id VARCHAR(32) NOT NULL,
+  kind ENUM('fix','measure') NOT NULL,
+  priority ENUM('high','mid','low') NOT NULL DEFAULT 'mid',
+  title VARCHAR(100) NOT NULL,
+  place VARCHAR(200) NULL,
+  reason VARCHAR(500) NULL,
+  effect VARCHAR(200) NULL,
+  store_id INT NULL,
+  due_on DATE NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'open',
+  status_on DATE NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  KEY ix_task (tenant_id, deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   tenant_id VARCHAR(32) NOT NULL,
