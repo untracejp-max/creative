@@ -43,7 +43,12 @@ check('状態だけ変えられ、日付が入り、ほかは残る', ['resolved
 check('状態以外を変えても状態の日付は変わらない', '2027-01-05', $post("/tasks/{$a['id']}", ['priority' => 'low'])['task']['status_on']);
 check('施策に「解決」はない', '状態を選び直してください', $error(fn () => $post("/tasks/{$b['id']}", ['status' => 'resolved'])));
 check('種類を変えるときは合う状態が要る', '状態を選び直してください', $error(fn () => $post("/tasks/{$a['id']}", ['kind' => 'measure'])));
-check('続けるは終わった扱いにしない', false, $post("/tasks/{$b['id']}", ['status' => 'continue'])['task']['done']);
+check('反映待ちは終わった扱いにしない', false, $post("/tasks/{$b['id']}", ['status' => 'waiting'])['task']['done']);
+check('差なしは終わった扱い', true, $post("/tasks/{$b['id']}", ['status' => 'no_change'])['task']['done']);
+$inColumns = array_merge(...array_column(Tasks::COLUMNS, 'statuses'));
+check('どの状態も必ず1つの列に入る', [true, true], [
+    array_diff(array_merge(...array_map('array_keys', array_values(Tasks::STATUSES))), $inColumns) === [], count($inColumns) === count(array_unique($inColumns)),
+]);
 
 // 入力の検査
 check('知らない項目は断る', '登録できない項目が含まれています', $error(fn () => $post('/tasks', $base + ['tenant_id' => 'other'])));

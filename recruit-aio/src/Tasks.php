@@ -9,10 +9,18 @@ final class Tasks
     public const KINDS = ['fix' => '直す', 'measure' => '施策'];
     public const PRIORITIES = ['high' => '高', 'mid' => '中', 'low' => '低'];
     public const STATUSES = [
-        'fix' => ['open' => '未対応', 'fixed' => '直した', 'waiting' => '反映待ち', 'resolved' => '解決'],
-        'measure' => ['open' => '未対応', 'doing' => '実施中', 'effective' => '効果あり', 'no_change' => '差なし', 'continue' => '続ける', 'stop' => 'やめる'],
+        'fix' => self::OPEN_STATUSES + ['resolved' => '解決'],
+        'measure' => self::OPEN_STATUSES + ['effective' => '効果あり', 'no_change' => '差なし', 'stop' => 'やめる'],
     ];
-    private const DONE = ['resolved', 'effective', 'stop'];
+    /** ボードの列と、そこに入る状態。 */
+    public const COLUMNS = [
+        'open' => ['label' => '未対応', 'statuses' => ['open']],
+        'doing' => ['label' => '対応中', 'statuses' => ['doing']],
+        'waiting' => ['label' => '反映待ち', 'statuses' => ['waiting']],
+        'done' => ['label' => '終わった', 'statuses' => self::DONE],
+    ];
+    private const OPEN_STATUSES = ['open' => '未対応', 'doing' => '対応中', 'waiting' => '反映待ち'];
+    private const DONE = ['resolved', 'effective', 'no_change', 'stop'];
     private const TEXT_MAX = ['title' => 100, 'place' => 200, 'reason' => 500, 'effect' => 200];
     private const TEXT_LABELS = ['title' => 'やること', 'place' => '場所', 'reason' => '理由', 'effect' => '効果の見方'];
     private const FIELDS = ['kind', 'priority', 'title', 'place', 'reason', 'effect', 'store_id', 'due_on', 'status'];
@@ -50,7 +58,7 @@ final class Tasks
         return [
             'tasks' => array_map($this->present(...), $st->fetchAll()),
             'options' => [
-                'kinds' => self::KINDS, 'priorities' => self::PRIORITIES, 'statuses' => self::STATUSES,
+                'kinds' => self::KINDS, 'priorities' => self::PRIORITIES, 'statuses' => self::STATUSES, 'columns' => self::COLUMNS,
                 'stores' => $stores->fetchAll(), 'today' => $this->today(),
             ],
         ];

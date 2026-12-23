@@ -1,8 +1,32 @@
-/* 改善タスクの画面。入力の窓は applications.css の部品(app-dialog など)を使う */
-.tk-title{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;text-align:left}
-.tk-title:hover{color:var(--accent);text-decoration:underline}
+/* 改善タスクのボード。入力の窓は applications.css の部品(app-dialog など)を使う */
+.tk-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.tk-col{background:rgba(27,32,48,.06);border-radius:12px;padding:10px;min-height:220px;min-width:0;box-shadow:inset 0 0 0 2px transparent}
+.tk-col.over{box-shadow:inset 0 0 0 2px var(--accent)}
+.tk-col h2{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500;margin:2px 4px 10px}
+.tk-col h2 span{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.tk-col ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tk-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:grab;min-width:0}
+.tk-card:hover{border-color:#c3c8d2}
+.tk-card.dragging{opacity:.45}
+.tk-card .tk-title{border:0;background:none;padding:0;min-height:0;font:inherit;font-size:14px;line-height:1.5;color:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.tk-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.pill.tk-good{background:#e3f5ea;color:#166534}
+.tk-due{margin-top:8px;font-size:12px;color:var(--sub)}
+.tk-due.late{color:#b91c1c}
+.tk-add,.tk-more{border:0;background:none;color:var(--sub);width:100%;text-align:left;padding:6px 8px;margin-top:6px;min-height:36px;border-radius:8px}
+.tk-add:hover,.tk-more:hover{background:rgba(27,32,48,.06);color:var(--ink)}
+.tk-tabs{display:none}
+.tk-error{margin:0 0 10px}
+.tk-results{display:grid;gap:8px;margin-top:14px}
 .app-fields .tk-wide{grid-column:1/-1}
 .app-fields textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
-#tasks .task dd{overflow-wrap:anywhere;white-space:pre-line}
-#tasks .app-error{margin:0 0 10px}
-@media (max-width:600px){.app-fields textarea{font-size:16px}}
+@media (max-width:767px){
+  .tk-tabs{display:flex;flex-wrap:nowrap;gap:4px}
+  .tk-tabs button{flex:1;padding:0 4px;white-space:nowrap;font-size:12px}
+  .tk-board{display:block}
+  .tk-col{display:none}
+  .tk-col.on{display:block}
+  .tk-col h2{display:none}
+  .tk-card{cursor:pointer}
+  .app-fields textarea{font-size:16px}
+}
