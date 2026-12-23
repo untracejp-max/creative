@@ -104,3 +104,13 @@ $pdo->exec("UPDATE tenants SET monthly_budget_yen=10000 WHERE id='t1'");
 $r4 = $make($e2)->runMeasure('2027-01');
 check('上限を上げると続きから完了', ['done', 168], [$r4['status'], $r4['answers']]);
 check('続きからでも重複なし', 168, (int)$pdo->query("SELECT COUNT(*) FROM answers a JOIN runs r ON r.id=a.run_id WHERE r.run_month='2027-01'")->fetchColumn());
+
+// 4) 台帳: 回答ごとの費用が計測+判定で台帳に入り、合計は runs と一致する
+$ledger = new Aio\Ledger($pdo, 't1');
+$by = $ledger->byPurpose('2026-12');
+check('台帳: 計測と判定の費用が入る', true, $by['measure'] > 0 && $by['judge'] > 0);
+check('台帳の合計 = 実行の費用合計', round((float)$pdo->query("SELECT cost_yen FROM runs WHERE run_month='2026-12'")->fetchColumn(), 2), round($ledger->monthTotal('2026-12'), 2));
+// チャットの使用額も同じ上限に合算され、計測が上限で止まる
+$ledger->record('2027-02', 'chat', 'anthropic', 'c', 9999.0);
+$r5 = $make([new FakeEngine('chatgpt'), new FakeEngine('gemini')])->runMeasure('2027-02');
+check('チャットで上限近くまで使うと計測は停止', 'stopped_budget', $r5['status']);

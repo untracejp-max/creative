@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS runs (
   status ENUM('running','done','stopped_budget','failed') NOT NULL DEFAULT 'running',
   started_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   finished_at DATETIME NULL,
-  cost_yen DECIMAL(10,2) NOT NULL DEFAULT 0,
+  cost_yen DECIMAL(12,4) NOT NULL DEFAULT 0,   -- 台帳(DECIMAL(10,4))と同じ精度で合わせる
   note VARCHAR(255) NULL,
   UNIQUE KEY uq_run (tenant_id, run_month, kind)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -243,4 +243,21 @@ CREATE TABLE IF NOT EXISTS audit_log (
   action VARCHAR(80) NOT NULL,
   detail TEXT NULL,
   at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 使用額の台帳: 計測・判定・チャットなど、AI利用料を1つの表で合算して月の上限を守る
+CREATE TABLE IF NOT EXISTS usage_ledger (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id VARCHAR(32) NOT NULL,
+  month CHAR(7) NOT NULL,
+  purpose ENUM('measure','judge','chat','other') NOT NULL,
+  provider VARCHAR(32) NOT NULL,           -- openai / gemini / anthropic / dataforseo など
+  model VARCHAR(80) NULL,
+  input_tokens INT NOT NULL DEFAULT 0,
+  output_tokens INT NOT NULL DEFAULT 0,
+  search_calls INT NOT NULL DEFAULT 0,
+  yen DECIMAL(10,4) NOT NULL,
+  run_id INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_ledger (tenant_id, month, purpose)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

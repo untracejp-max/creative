@@ -57,6 +57,7 @@ final class Api
                 $method === 'GET' && $path === '/runs' => $this->runs(),
                 preg_match('#^/applications(/|$)#', $path) === 1 => $this->applications($method, $path, $query, $body, (string)$session['user']),
                 preg_match('#^/tasks(/|$)#', $path) === 1 => $this->tasks($method, $path, $body, (string)$session['user']),
+                $method === 'GET' && $path === '/usage' => $this->usage($query),
                 default => $this->err(404, '見つかりません'),
             };
         } catch (\InvalidArgumentException $e) {
@@ -210,6 +211,25 @@ final class Api
     {
         $data = (new Tasks($this->pdo, $this->tenantId))->handle($method, $path, $body, $actor);
         return $data === null ? $this->err(404, '見つかりません') : $this->ok($data);
+    }
+
+    /** 月の使用額(用途別の合計と上限)。 */
+    private function usage(array $q): array
+    {
+        $month = (string)($q['month'] ?? date('Y-m'));
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) !== 1) {
+            throw new \InvalidArgumentException('月は YYYY-MM で指定してください');
+        }
+        $ledger = new Ledger($this->pdo, $this->tenantId);
+        $st = $this->pdo->prepare('SELECT monthly_budget_yen FROM tenants WHERE id=?');
+        $st->execute([$this->tenantId]);
+        $by = $ledger->byPurpose($month);
+        return $this->ok([
+            'month' => $month,
+            'limit_yen' => (int)$st->fetchColumn(),
+            'total_yen' => round(array_sum($by), 2),
+            'by_purpose' => array_map(static fn (float $y) => round($y, 2), $by),
+        ]);
     }
 
     private function month(mixed $m): string
