@@ -36,6 +36,13 @@
 - 画面部品は `assets/tasks.js` と `.css`(入力の窓は `applications.css` を使う)。ログイン後に `AioTasks.mount(要素)`。ほかの画面は `AioTasks.list()` を読み、変更は window の `aio:tasks` で知る
 - 設置済みのサーバーには `tasks` 表を足すだけ
 
+## 媒体のずれの自動チェック
+- `php bin/check_media.php`(月1回、cronから)。媒体の自社求人を読み、給与の下限が募集要項より低い・上限が高いものを改善タスクの「未対応」に出す。同じ原因は1件にまとめ、同じずれは増やさない。直っていれば「終わった」に移す
+- 対象はジョブメドレーとengage。`seed/media_check.json` に基準・会社ページ・最低件数(`min_pages`)を置く。**規約を確認した日(`terms_checked_on`)が空の媒体には接続しない**
+- 読めないページがある・件数が少なすぎる・募集要項の金額が基準と違うときは、タスクにせず通知先に「読み取りエラー」をメールする。その媒体では「終わった」への移動もしない
+- `--dry-run` は読むだけ(ボードもメールも触らない)。人が確認した結果は `php bin/import_tasks.php ファイル.json` で取り込む
+- 設置済みのサーバーには `media_findings` 表を足す(`tasks` 表が先に要る)
+
 ## テスト
 `php tests/run.php`(判定ロジックは常に実行)。DBが要る統合テストは
 `AIO_TEST_DSN='mysql:host=127.0.0.1;dbname=テスト用DB' AIO_TEST_USER=.. AIO_TEST_PASS=.. php tests/run.php`(**テスト用DBの全表を空にする**ので本番DBに向けない)。
