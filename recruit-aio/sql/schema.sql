@@ -236,6 +236,18 @@ CREATE TABLE IF NOT EXISTS tasks (
   KEY ix_task (tenant_id, deleted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 媒体の自動チェックで見つけたずれと、それを出したタスクの対応。fixed_on が空の間は、同じずれでタスクを増やさない。
+CREATE TABLE IF NOT EXISTS media_findings (
+  tenant_id VARCHAR(32) NOT NULL,
+  media VARCHAR(32) NOT NULL,
+  finding_key VARCHAR(100) NOT NULL,
+  task_id INT NOT NULL,
+  found_on DATE NOT NULL,
+  seen_on DATE NOT NULL,
+  fixed_on DATE NULL,
+  PRIMARY KEY (tenant_id, media, finding_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   tenant_id VARCHAR(32) NOT NULL,
