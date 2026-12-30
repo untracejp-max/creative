@@ -41,9 +41,9 @@
 `AIO_TEST_DSN='mysql:host=127.0.0.1;dbname=テスト用DB' AIO_TEST_USER=.. AIO_TEST_PASS=.. php tests/run.php`(**テスト用DBの全表を空にする**ので本番DBに向けない)。
 
 ## 設定の編集とデータ検索チャット
-- 設定(`src/Settings.php`、画面は `public/assets/settings.js`):プロンプト・店舗・競合・地域・自社URL・採用の情報を画面から追加・編集する。保存するとDBが正になり、以後 `bin/seed.php` は上書きを避けるため止まる。計測済みのプロンプトの文を直すと新しい番号になる
+- 設定(`src/Settings.php`、画面は `public/assets/settings.js`):プロンプト(候補 → 見直し → 固定)・店舗・競合・地域・自社URL・採用の情報・グループ情報・採用目標・募集の状況を画面から変える。1社に1つの設定は `src/TenantProfile.php`(tenants.settings)。保存するとDBが正になり、以後 `bin/seed.php` は上書きを避けるため止まる。計測済みのプロンプトの文を直すと新しい番号になる
 - チャット(`public/assets/chat.js`):AIは使わず、保存したデータを探して答える。読み取れない質問には答えない。採用の情報は、設定で「確認済み」にしたものだけを使う。テストは `node --test tests/chat.test.js`
-- 設置済みのサーバーでは、先に `sql/schema.sql` の末尾の ALTER 4本と regions の CREATE TABLE を流す
+- 設置済みのサーバーでは、先に `sql/schema.sql` の末尾の ALTER 5本と regions の CREATE TABLE を流す
 
 ## 未確認・仮の点(実キーでの疎通前)
 - OpenAI/GeminiのAPI形式・モデル名・単価は公式ドキュメントで再確認して `config.php` に入れる(合成レスポンスでのパース試験のみ済み)

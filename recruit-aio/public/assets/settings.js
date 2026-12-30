@@ -1,4 +1,4 @@
-// 設定の画面(一覧・追加・編集)。AioSettings.mount(要素, [出す項目]) で描く。
+// 設定の画面(一覧・追加・編集)。基本設定は AioSettings.mountPage(要素)、自社URLは mountTable(要素, "urls") で描く。並びと見た目はデモの設定画面に合わせる。
 // データは AioApi.settings()、保存のあとの読み直しと全画面への反映は AioApi.loadSettings() が行う。
 window.AioSettings = (function () {
   "use strict";
@@ -52,14 +52,18 @@ window.AioSettings = (function () {
       fields: (d) => [{ name: "grp", label: "区分", type: "select", options: options(d.options.fact_groups) }, text("topic", "項目", 80, { hint: "初任給" }), text("value", "内容", 500, { type: "area", wide: true }), { name: "use_in_chat", label: "内容を確認した(チャットの答えに使う)", type: "check", wide: true }],
     },
   };
-  let section = "questions", showAll = false;
+  let showAll = false, promptTab = "active", review = null; // review:見直し中に選んでいるプロンプトのid
 
-  const isOff = (x) => x.active === false;
+  const isOff = (x) => x.active === false && !x.candidate;
   const valueOf = (x, name) => (x ? (Array.isArray(x[name]) ? x[name].join("、") : x[name]) : "");
 
+  function rowHTML(key, x, d) {
+    const S = SECTIONS[key];
+    return `<tr class="click${isOff(x) ? " st-off" : ""}" data-key="${key}" data-id="${x.id}">${S.row(x, d).map((c, i) => `<td data-label="${esc(S.head[i])}">${i === S.main ? `<button type="button" class="st-edit">${c}</button>` : c}${i === S.main && isOff(x) ? ` <span class="pill lo">${esc(S.stop[2])}</span>` : ""}</td>`).join("")}</tr>`;
+  }
   function tableHTML(key, d) {
     const S = SECTIONS[key], all = [...d[key].filter((x) => !isOff(x)), ...d[key].filter(isOff)], list = key === "urls" && !showAll ? all.slice(0, URL_FIRST) : all;
-    const rows = list.map((x) => `<tr class="click${isOff(x) ? " st-off" : ""}" data-id="${x.id}">${S.row(x, d).map((c, i) => `<td data-label="${esc(S.head[i])}">${i === S.main ? `<button type="button" class="st-edit">${c}</button>` : c}${i === S.main && isOff(x) ? ` <span class="pill lo">${esc(S.stop[2])}</span>` : ""}</td>`).join("")}</tr>`).join("");
+    const rows = list.map((x) => rowHTML(key, x, d)).join("");
     return `<div class="app-head"><h2>${esc(S.name)}${help(S.name, S.help)} <span class="st-count">${d[key].filter((x) => !isOff(x)).length}${S.unit}</span></h2><button type="button" class="primary" data-add>${esc(S.add)}</button></div>
       ${rows ? `<div class="tbl-wrap"><table class="st-table"><thead><tr>${S.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="sub">まだ登録がありません。</p>`}
       ${list.length < all.length ? `<button type="button" class="app-more" data-more>残り${all.length - list.length}件を見る</button>` : ""}`;
@@ -84,7 +88,7 @@ window.AioSettings = (function () {
     dlg.innerHTML = `<form method="dialog" class="app-form" novalidate><h2>${esc(title)}</h2>
       <div class="app-fields">${S.fields(d).map((f) => fieldHTML(f, x)).join("")}</div>${note ? `<p class="sub">${esc(note)}</p>` : ""}
       <p class="app-error" role="alert" hidden></p>
-      <div class="app-actions">${x && S.stop ? `<button type="button" data-do="${isOff(x) ? "restore" : "stop"}">${esc(S.stop[isOff(x) ? 1 : 0])}</button>` : ""}${x && S.remove ? `<button type="button" class="app-delete" data-do="delete">削除</button>` : ""}<span></span>
+      <div class="app-actions">${x && S.stop && !x.candidate ? `<button type="button" data-do="${isOff(x) ? "restore" : "stop"}">${esc(S.stop[isOff(x) ? 1 : 0])}</button>` : ""}${x && S.remove ? `<button type="button" class="app-delete" data-do="delete">削除</button>` : ""}<span></span>
         <button type="button" class="app-cancel">閉じる</button><button type="submit" class="primary">${x ? "保存" : "追加"}</button></div></form>`;
     document.body.appendChild(dlg);
     dlg.addEventListener("close", () => dlg.remove());
@@ -118,17 +122,144 @@ window.AioSettings = (function () {
     dlg.showModal();
   }
 
-  function mount(el, keys) {
-    const d = window.AioApi.settings();
-    if (!d) { el.innerHTML = `<div class="card"><p class="sub">${window.AioApi.settingsError() ? `<span role="alert">${esc(window.AioApi.settingsError())}</span>` : "読み込んでいます"}</p></div>`; return; }
-    const key = keys.includes(section) ? section : keys[0];
-    el.innerHTML = `${keys.length > 1 ? `<div class="tabs st-tabs">${keys.map((k) => `<button type="button" data-section="${k}" class="${k === key ? "on" : ""}" aria-pressed="${k === key}">${esc(SECTIONS[k].name)}</button>`).join("")}</div>` : ""}<div class="card">${tableHTML(key, d)}</div>`;
-    el.querySelectorAll("[data-section]").forEach((b) => b.addEventListener("click", () => { section = b.dataset.section; mount(el, keys); }));
-    el.querySelector("[data-add]").addEventListener("click", () => openForm(key, null));
-    el.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => openForm(key, d[key].find((x) => String(x.id) === tr.dataset.id))));
-    const more = el.querySelector("[data-more]");
-    if (more) more.addEventListener("click", () => { showAll = true; mount(el, keys); });
+  const RUNS = 3, ENGINES = 3; // 1問を、AI3種に3回ずつ聞く
+  const MONTHLY = (n) => `${n}問・月${n * ENGINES * RUNS}回`;
+  const notReady = () => `<div class="card"><p class="sub">${window.AioApi.settingsError() ? `<span role="alert">${esc(window.AioApi.settingsError())}</span>` : "読み込んでいます"}</p></div>`;
+  const say = (text) => window.dispatchEvent(new CustomEvent("aio:toast", { detail: text }));
+
+  // カードの中の入力欄からの保存。失敗したら入力を残したまま、その場に理由を出す
+  async function save(box, path, body, done, reload = "loadSettings") {
+    const error = box.querySelector(".app-error"), buttons = [...box.querySelectorAll("button")];
+    buttons.forEach((b) => { b.disabled = true; });
+    if (error) error.hidden = true;
+    try {
+      await window.AioApi.post(path, body);
+      if (done) done();
+      await window.AioApi[reload]();
+      say("保存しました");
+      return true;
+    } catch (e) {
+      if (error && error.isConnected) { error.textContent = e.message; error.hidden = false; } else say(e.message);
+      return false;
+    } finally { buttons.forEach((b) => { b.disabled = false; }); }
   }
 
-  return { mount };
+  const title = (name, text) => `<h2>${esc(name)}${help(name, text)}</h2>`;
+  const ERROR = `<p class="app-error" role="alert" hidden></p>`;
+  const input = (name, hint, label, max) => `<input name="${name}" placeholder="${esc(hint)}" aria-label="${esc(label)}" maxlength="${max}" autocomplete="off">`;
+  const addRow = (key, inputs, cls = "add-row") => `<form class="${cls}" data-new="${key}" novalidate>${inputs}<button type="submit" class="primary">追加</button></form>${ERROR}`;
+  // デモと同じ「名前 … 補足」の一覧。行を押すと編集
+  const listHTML = (key, items, side) => `<ul class="list-edit st-list">${items.map((x) => `<li class="${isOff(x) ? "st-off" : ""}"><button type="button" class="st-edit" data-open="${key}" data-id="${x.id}">${esc(x.name)}</button><span class="row-end">${isOff(x) ? `<span class="pill lo">${esc(SECTIONS[key].stop[2])}</span>` : ""}<span class="sub">${esc(side(x))}</span></span></li>`).join("")}</ul>`;
+  const sorted = (list) => [...list.filter((x) => !isOff(x)), ...list.filter(isOff)];
+
+  const CARDS = {
+    goal(d) {
+      const g = d.profile.goal || {}, hired = g.hired == null ? d.profile.joined : g.hired, left = Math.max(0, (g.target || 0) - hired);
+      return `<form class="card inp" data-form="goal" novalidate>${title("採用目標", "採りたい人数と期限です。「もう採った人数」は、応募の画面で入社にした人数が入ります。書きかえると、その数字に固定します。")}
+        <div class="inp-grid"><label>採りたい人数<span><input type="number" min="0" inputmode="numeric" name="target" value="${g.target == null ? "" : g.target}">人</span></label><label>もう採った人数<span><input type="number" min="0" inputmode="numeric" name="hired" value="${hired}">人</span></label><label>いつまでに<span><input type="month" name="due" value="${esc(g.due || "")}"></span></label></div>
+        ${g.target ? `<div class="hm-gl st-goal"><span>${esc(g.due.replace(/-0?/, "年"))}月まで</span><b>${left ? `あと ${left}人` : "達成"}</b></div><div class="hm-bar"><u style="width:${Math.min(100, Math.round((100 * hired) / g.target))}%"></u></div>` : ""}
+        <div class="dr-btns"><button type="submit" class="mini fill">保存する</button></div>${ERROR}</form>`;
+    },
+    recruit(d) {
+      const on = (s, r) => (d.profile.recruit[s.id] || []).includes(r);
+      return `<div class="card inp section" data-card="recruit">${title("募集の状況", "いま募集している職種にチェックします。押すとすぐ保存します。チャットで「募集中の店は?」と聞けます。")}
+        <div class="tbl-wrap"><table class="rc-table"><thead><tr><th>店舗</th>${d.options.roles.map((r) => `<th class="c">${esc(r)}</th>`).join("")}</tr></thead><tbody>
+        ${d.stores.filter((s) => !isOff(s)).map((s) => `<tr><td>${esc(s.name)}</td>${d.options.roles.map((r) => `<td class="c"><label class="rc"><input type="checkbox" data-recruit="${s.id}" data-role="${esc(r)}" ${on(s, r) ? "checked" : ""} aria-label="${esc(`${s.name} ${r} 募集中`)}"></label></td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+    },
+    group(d) {
+      const T = window.TENANTS.mugen, g = d.profile.group || {}, row = (name, label, v, max) => `<div class="form-row"><label for="st-${name}">${esc(label)}</label><input id="st-${name}" name="${name}" value="${esc(v)}" maxlength="${max}"></div>`;
+      return `<form class="card" data-form="group" novalidate>${title("グループ情報", "全部の画面に出る名前とエリアです。店舗数の表記は、空にすると店舗の一覧から数えます。")}
+        ${row("name", "グループ名", T.groupName, 60)}${row("area", "エリア", T.area, 10)}${row("count_label", "店舗数の正式表記", g.count_label || T.storeCountLabel, 40)}<div><button type="submit" class="primary">保存</button></div>${ERROR}</form>`;
+    },
+    stores: (d) => `<div class="card">${title("店舗", SECTIONS.stores.help + "店名を押すと編集できます。")}${listHTML("stores", sorted(d.stores), (s) => s.city || "")}${addRow("stores", input("name", "店名(例:○○ △△店)", "店名", 100) + input("city", "市区町村(例:長野市)", "市区町村", 50))}</div>`,
+    competitors: (d) => `<div class="card">${title("競合", SECTIONS.competitors.help + "名前を押すと編集できます。比較する競合を変えると、推移が比べにくくなります。")}${listHTML("competitors", sorted(d.competitors), (c) => c.sites.join("、"))}${addRow("competitors", input("name", "会社・グループの名前", "競合の名前", 100) + input("aliases", "店の名前(「、」で区切る。任意)", "競合の店の名前(任意)", 1000) + input("sites", "公式サイト(任意)", "競合の公式サイト(任意)", 1000))}</div>`,
+    rules: () => `<div class="card"><h2>計測のルール</h2><ol class="st-rules"><li>プロンプトは固定して測る。見直しは数か月ごとに一部だけ</li><li>自社と競合は同じプロンプト・同じ時期・同じ回数で測る</li><li>AIの回答はすべて残す</li><li>差が10pt未満は「差なし」と表示</li><li>最後は応募数と「AIで知った」の件数で裏付ける</li></ol></div>`,
+    regions: (d) => `<div class="card section">${title("地域", SECTIONS.regions.help + "行を押すと編集できます。")}${rowsHTML("regions", d.regions, d)}${addRow("regions", input("name", "地域の名前(例:北信)", "地域の名前", 40) + input("cities", "市町村(例:長野市、千曲市)", "市町村", 1000) + `<select name="target" aria-label="比べる相手">${optionTags(Object.entries(d.options.region_targets))}</select>` + input("rivals", "競合(3社まで。空なら自動)", "地域の競合(任意)", 300))}</div>`,
+    prompts: (d) => `<div class="card section qset" id="stPrompts">${promptsHTML(d)}</div>`,
+  };
+  const optionTags = (list) => list.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("");
+  const rowsHTML = (key, list, d) => { const S = SECTIONS[key]; return list.length ? `<div class="tbl-wrap"><table class="st-table"><thead><tr>${S.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${list.map((x) => rowHTML(key, x, d)).join("")}</tbody></table></div>` : `<p class="sub">まだ登録がありません。</p>`; };
+
+  // ---------- プロンプト:候補 → 見直し → 固定 ----------
+  const TABS = [["active", "計測用"], ["candidate", "候補"], ["facts", "事実"]];
+  const TAB_HELP = {
+    active: "AIに毎月聞くプロンプトです。同じプロンプトを固定して測ります。「見直し」で候補と入れ替え、「固定する」と次の計測から使います。行を押すと編集できます。",
+    candidate: "次の見直しで使うプロンプトの候補です。足しただけでは計測しません。",
+    facts: "給与や休みなどの正しい内容です。「確認済み」にしたものだけを、チャットが答えに使います。行を押すと編集できます。",
+  };
+  function promptsHTML(d) {
+    const act = d.questions.filter((q) => q.active), cand = d.questions.filter((q) => q.candidate), off = d.questions.filter((q) => !q.active && !q.candidate);
+    const pickRow = (q) => `<tr><td><label><input type="checkbox" data-pick="${q.id}" ${review.has(q.id) ? "checked" : ""} aria-label="${esc(q.text)}を計測する"></label></td><td class="wrap">${esc(q.text)} ${q.candidate ? `<span class="pill wait">候補</span>` : isOff(q) ? `<span class="pill lo">停止中</span>` : ""}</td><td>${esc(q.qtype)}</td><td>${esc(q.area)}</td></tr>`;
+    const body = {
+      active: () => (review
+        ? `<div class="qset-bar"><span data-count>${MONTHLY(review.size)}</span><span class="sp"></span><button type="button" data-review="cancel">やめる</button><button type="button" class="primary" data-review="fix">固定する</button></div>${ERROR}<div class="tbl-wrap"><table><thead><tr><th>計測</th><th>プロンプト</th><th>種類</th><th>エリア</th></tr></thead><tbody>${[...act, ...cand, ...off].map(pickRow).join("")}</tbody></table></div>`
+        : `<div class="qset-bar"><span class="sub">${MONTHLY(act.length)}</span><span class="sp"></span><button type="button" data-review="start">見直し</button></div>${rowsHTML("questions", act, d)}${off.length ? `<p class="qset-h st-off-h">停止中 ${off.length}問</p>${rowsHTML("questions", off, d)}` : ""}`),
+      candidate: () => `${addRow("questions", `<input name="text" placeholder="プロンプトを書く(例:長野県で週休3日の美容室はどこですか?)" aria-label="追加するプロンプト" maxlength="300" autocomplete="off"><select name="qtype" aria-label="求職者の種類">${optionTags(options(d.options.qtypes))}</select><select name="area" aria-label="エリア">${optionTags(areas(d))}</select>`, "qadd")}
+        ${cand.map((q) => `<div class="qchg"><div>${esc(q.text)}<div class="sub">${esc(q.qtype)}・${esc(q.area)}</div></div><button type="button" data-open="questions" data-id="${q.id}">編集</button><button type="button" data-drop="${q.id}">外す</button></div>`).join("") || `<p class="sub">候補はまだありません。</p>`}`,
+      facts: () => `${addRow("facts", `<select name="grp" aria-label="区分">${optionTags(options(d.options.fact_groups))}</select>${input("topic", "項目(例:初任給)", "項目", 80)}${input("value", "内容", "内容", 500)}`, "qadd")}${rowsHTML("facts", d.facts, d)}`,
+    };
+    return `${title("プロンプト", TAB_HELP[promptTab])}<div class="led-tabs" role="group" aria-label="プロンプトの種類">${TABS.map(([k, n]) => `<button type="button" data-ptab="${k}" class="${k === promptTab ? "on" : ""}" aria-pressed="${k === promptTab}">${n}</button>`).join("")}</div>${body[promptTab]()}`;
+  }
+
+  // 一覧の行・編集・追加の動き。どのカードでも同じ
+  function bindLists(el) {
+    const d = window.AioApi.settings(), item = (key, id) => d[key].find((x) => String(x.id) === id);
+    el.querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => openForm(tr.dataset.key, item(tr.dataset.key, tr.dataset.id))));
+    el.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openForm(b.dataset.open, item(b.dataset.open, b.dataset.id))));
+    el.querySelectorAll("form[data-new]").forEach((form) => form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const key = form.dataset.new;
+      save(form.parentElement, `/settings/${key}`, { ...Object.fromEntries(new FormData(form)), ...(key === "questions" ? { candidate: "1" } : {}) });
+    }));
+  }
+  function bindPrompts(el) {
+    const box = el.querySelector("#stPrompts"), d = window.AioApi.settings();
+    const redraw = () => { box.innerHTML = promptsHTML(d); bindPrompts(el); };
+    bindLists(box);
+    box.querySelectorAll("[data-ptab]").forEach((b) => b.addEventListener("click", () => { promptTab = b.dataset.ptab; review = null; redraw(); }));
+    box.querySelectorAll("[data-drop]").forEach((b) => b.addEventListener("click", () => save(box, `/settings/questions/${b.dataset.drop}/delete`)));
+    box.querySelectorAll("[data-pick]").forEach((c) => c.addEventListener("change", () => {
+      const id = +c.dataset.pick;
+      review = new Set(c.checked ? [...review, id] : [...review].filter((x) => x !== id));
+      box.querySelector("[data-count]").textContent = MONTHLY(review.size);
+    }));
+    box.querySelectorAll("[data-review]").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.review === "fix") { save(box, "/settings/review", { ids: [...review] }, () => { review = null; }); return; }
+      review = b.dataset.review === "start" ? new Set(d.questions.filter((q) => q.active || q.candidate).map((q) => q.id)) : null;
+      redraw();
+    }));
+  }
+
+  function mountPage(el) {
+    const d = window.AioApi.settings();
+    if (!d) { el.innerHTML = notReady(); return; }
+    el.innerHTML = `${CARDS.goal(d)}${CARDS.recruit(d)}<div class="grid half section">${CARDS.group(d)}${CARDS.stores(d)}</div><div class="grid half section">${CARDS.competitors(d)}${CARDS.rules()}</div>${CARDS.regions(d)}${CARDS.prompts(d)}`;
+    [...el.querySelectorAll(".card")].filter((c) => c.id !== "stPrompts").forEach(bindLists);
+    bindPrompts(el);
+    el.querySelectorAll("form[data-form]").forEach((form) => form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form)), T = window.TENANTS.mugen;
+      // 画面が数えた数字のままなら固定せず、これからも自動で数える
+      const auto = form.dataset.form === "goal" ? (+v.hired === d.profile.joined ? { hired: "" } : {}) : !(d.profile.group || {}).count_label && v.count_label === T.storeCountLabel ? { count_label: "" } : {};
+      save(form, `/settings/${form.dataset.form}`, { ...v, ...auto });
+    }));
+    el.querySelectorAll("[data-recruit]").forEach((c) => c.addEventListener("change", async () => {
+      c.disabled = true;
+      const ok = await save(c.closest(".rc"), "/settings/recruit", { store_id: c.dataset.recruit, role: c.dataset.role, open: c.checked ? "1" : "0" }, null, "refreshSettings");
+      if (!ok) c.checked = !c.checked;
+      c.disabled = false;
+    }));
+  }
+
+  function mountTable(el, key) {
+    const d = window.AioApi.settings();
+    if (!d) { el.innerHTML = notReady(); return; }
+    el.innerHTML = `<div class="card">${tableHTML(key, d)}</div>`;
+    bindLists(el);
+    el.querySelector("[data-add]").addEventListener("click", () => openForm(key, null));
+    const more = el.querySelector("[data-more]");
+    if (more) more.addEventListener("click", () => { showAll = true; mountTable(el, key); });
+  }
+
+  return { mountPage, mountTable };
 })();

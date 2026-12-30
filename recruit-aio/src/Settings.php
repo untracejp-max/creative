@@ -21,7 +21,7 @@ final class Settings
     private const REGION_RIVALS_MAX = 3;
     private const SECTIONS = ['questions', 'stores', 'competitors', 'regions', 'urls', 'facts'];
     private const FIELDS = [
-        'questions' => ['text', 'qtype', 'area'], 'stores' => ['name', 'city', 'kana'], 'competitors' => ['name', 'aliases', 'sites'],
+        'questions' => ['text', 'qtype', 'area', 'candidate'], 'stores' => ['name', 'city', 'kana'], 'competitors' => ['name', 'aliases', 'sites'],
         'regions' => ['name', 'cities', 'target', 'rivals'], 'urls' => ['kind', 'media', 'pattern'], 'facts' => ['grp', 'topic', 'value', 'use_in_chat'],
     ];
     private const NEW_CODE = 'U'; // 画面から足したプロンプトの番号(U1, U2, …)
@@ -40,6 +40,9 @@ final class Settings
         if ($method === 'GET') {
             return $path === '/settings' ? $this->all() : null;
         }
+        if (preg_match('#^/settings/(review|' . implode('|', TenantProfile::SECTIONS) . ')$#', $path, $m) === 1) {
+            return $this->saveSingle($m[1], $body, $actor);
+        }
         if (preg_match('#^/settings/([a-z]+)(?:/(\d{1,9})(?:/(stop|restore|delete))?)?$#', $path, $m) !== 1 || !in_array($m[1], self::SECTIONS, true)) {
             return null;
         }
@@ -52,17 +55,39 @@ final class Settings
                 $this->pdo->rollBack();
                 return null;
             }
-            $this->pdo->prepare("UPDATE tenants SET settings=JSON_SET(COALESCE(settings,'{}'), ?, TRUE) WHERE id=?")->execute(['$.' . self::EDITED, $this->tenantId]);
-            $this->pdo->prepare('INSERT INTO audit_log (tenant_id,actor,action,detail) VALUES (?,?,?,?)')->execute([
-                $this->tenantId, $actor, 'settings_' . $m[1] . '_' . ($m[3] ?? ($id === null ? 'create' : 'update')),
-                json_encode(['id' => $id ?? $done['id'], 'before' => $current, 'after' => $body], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-            ]);
+            $this->record($actor, $m[1] . '_' . ($m[3] ?? ($id === null ? 'create' : 'update')), ['id' => $id ?? $done['id'], 'before' => $current, 'after' => $body]);
             $this->pdo->commit();
             return $done;
         } catch (\Throwable $e) {
             $this->pdo->rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * 一覧ではない設定(プロンプトの固定、グループ情報・採用目標・募集の状況)を保存する。
+     * @param array<string,mixed> $body
+     * @return array<string,mixed>
+     */
+    private function saveSingle(string $section, array $body, string $actor): array
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $done = $section === 'review' ? $this->fixQuestions($body) : (new TenantProfile($this->pdo, $this->tenantId))->save($section, $body);
+            $this->record($actor, $section, ['before' => $done['before'], 'after' => $body]);
+            $this->pdo->commit();
+            return ['id' => $done['id']];
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /** 「画面から編集した」印をつけ、変更の前後を残す。 @param array<string,mixed> $detail */
+    private function record(string $actor, string $action, array $detail): void
+    {
+        $this->run("UPDATE tenants SET settings=JSON_SET(COALESCE(settings,'{}'), ?, TRUE) WHERE id=?", ['$.' . self::EDITED, $this->tenantId]);
+        $this->run('INSERT INTO audit_log (tenant_id,actor,action,detail) VALUES (?,?,?,?)', [$this->tenantId, $actor, 'settings_' . $action, json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
     }
 
     /**
@@ -76,6 +101,7 @@ final class Settings
             return match ($section) {
                 'urls' => $this->delete('own_url_rules', (int)$current['id']),
                 'regions' => $this->delete('regions', (int)$current['id']),
+                'questions' => (bool)$current['candidate'] ? $this->deleteCandidate((int)$current['id']) : null,
                 default => null,
             };
         }
@@ -101,8 +127,8 @@ final class Settings
         $rows = fn (string $sql): array => $this->rows($sql, [$this->tenantId]);
         $list = static fn (?string $json): array => $json ? (json_decode($json, true) ?: []) : [];
         return [
-            'questions' => array_map(static fn (array $r): array => ['active' => (bool)$r['active'], 'answered' => (bool)$r['answered']] + $r, $this->rows(
-                'SELECT q.id, q.code, q.text, q.qtype, q.area, q.topic, q.active, EXISTS(SELECT 1 FROM answers a WHERE a.question_id=q.id) AS answered
+            'questions' => array_map(static fn (array $r): array => ['active' => (bool)$r['active'], 'candidate' => (bool)$r['candidate'], 'answered' => (bool)$r['answered']] + $r, $this->rows(
+                'SELECT q.id, q.code, q.text, q.qtype, q.area, q.topic, q.active, q.candidate, EXISTS(SELECT 1 FROM answers a WHERE a.question_id=q.id) AS answered
                  FROM questions q WHERE q.set_id=? ORDER BY q.id', [$this->setId()])),
             'stores' => array_map(static fn (array $r): array => ['id' => $r['id'], 'name' => $r['name'], 'city' => $r['city'], 'kana' => $list($r['kana_json']), 'active' => (bool)$r['active']],
                 $rows("SELECT id, name, city, kana_json, active FROM stores WHERE tenant_id=? AND kind='direct' ORDER BY id")),
@@ -114,7 +140,8 @@ final class Settings
                 $rows('SELECT id, kind, media, pattern, extra_json FROM own_url_rules WHERE tenant_id=? ORDER BY kind, id')),
             'facts' => array_map(static fn (array $r): array => ['use_in_chat' => (bool)$r['use_in_chat']] + $r,
                 $rows('SELECT id, grp, topic, value, checked_on, use_in_chat FROM facts WHERE tenant_id=? AND code NOT IN (' . self::PRIVATE_FACTS . ') ORDER BY id')),
-            'options' => ['qtypes' => self::QUESTION_TYPES, 'fact_groups' => self::FACT_GROUPS, 'url_kinds' => self::URL_KINDS, 'region_targets' => self::REGION_TARGETS],
+            'profile' => (new TenantProfile($this->pdo, $this->tenantId))->all(),
+            'options' => ['roles' => TenantProfile::ROLES, 'qtypes' => self::QUESTION_TYPES, 'fact_groups' => self::FACT_GROUPS, 'url_kinds' => self::URL_KINDS, 'region_targets' => self::REGION_TARGETS],
         ];
     }
 
@@ -130,7 +157,7 @@ final class Settings
             throw new \InvalidArgumentException('種類を選んでください');
         }
         $set = $this->setId();
-        if ($this->rows('SELECT 1 FROM questions WHERE set_id=? AND text=? AND active=1 AND id<>?', [$set, $text, $cur['id'] ?? 0]) !== []) {
+        if ($this->rows('SELECT 1 FROM questions WHERE set_id=? AND text=? AND (active=1 OR candidate=1) AND id<>?', [$set, $text, $cur['id'] ?? 0]) !== []) {
             throw new \InvalidArgumentException('同じプロンプトがあります');
         }
         // 計測済みの文を書きかえると、前の結果が別の質問の答えになる。前のものは残して、新しい番号で測る
@@ -141,9 +168,42 @@ final class Settings
         if ($cur !== null) {
             $this->update('questions', $cur['id'], ['active' => 0]);
         }
+        $candidate = $cur === null && filter_var($b['candidate'] ?? false, FILTER_VALIDATE_BOOL);
         $code = $this->rows("SELECT COALESCE(MAX(CAST(SUBSTRING(code,2) AS UNSIGNED)),0)+1 AS n FROM questions WHERE set_id=? AND code REGEXP '^U[0-9]+$' FOR UPDATE", [$set])[0]['n'];
-        return $this->insert('questions', ['set_id' => $set, 'code' => self::NEW_CODE . $code, 'text' => $text, 'qtype' => $type, 'area' => $area, 'topic' => $cur['topic'] ?? null])
+        return $this->insert('questions', ['set_id' => $set, 'code' => self::NEW_CODE . $code, 'text' => $text, 'qtype' => $type, 'area' => $area, 'topic' => $cur['topic'] ?? null, 'active' => (int)!$candidate, 'candidate' => (int)$candidate])
             + ['replaced' => $cur !== null];
+    }
+
+    /**
+     * 見直しで選んだプロンプトを、次の計測から使うものとして固定する。選ばなかったものは停止、候補は候補のまま残す。
+     * @param array<string,mixed> $b
+     * @return array{id:int,before:list<int>}
+     */
+    private function fixQuestions(array $b): array
+    {
+        $ids = $b['ids'] ?? null;
+        if (array_keys($b) !== ['ids'] || !is_array($ids) || $ids === [] || array_filter($ids, static fn (mixed $v): bool => !is_int($v)) !== []) {
+            throw new \InvalidArgumentException('計測するプロンプトを選んでください');
+        }
+        $set = $this->setId();
+        $all = $this->rows('SELECT id, active FROM questions WHERE set_id=? FOR UPDATE', [$set]);
+        if (array_diff($ids, array_column($all, 'id')) !== []) {
+            throw new \InvalidArgumentException('見つからないプロンプトがあります。画面を読み直してください');
+        }
+        foreach ($all as $q) {
+            $on = in_array($q['id'], $ids, true);
+            if ($on !== (bool)$q['active']) {
+                $this->update('questions', $q['id'], ['active' => (int)$on] + ($on ? ['candidate' => 0] : []));
+            }
+        }
+        return ['id' => $set, 'before' => array_column(array_filter($all, static fn (array $q): bool => (bool)$q['active']), 'id')];
+    }
+
+    /** @return array{id:int} */
+    private function deleteCandidate(int $id): array
+    {
+        $this->run('DELETE FROM questions WHERE id=? AND set_id=? AND candidate=1', [$id, $this->setId()]);
+        return ['id' => $id];
     }
 
     /** 計測(Pipeline)と同じ、いちばん新しい版のプロンプト一覧。 */
@@ -210,7 +270,7 @@ final class Settings
     /** @return array<string,mixed> */
     private function setActive(string $table, int $id, bool $active): array
     {
-        return $this->update($table, $id, ['active' => (int)$active]);
+        return $this->update($table, $id, ['active' => (int)$active] + ($table === 'questions' ? ['candidate' => 0] : []));
     }
 
     // ---------- 地域 ----------

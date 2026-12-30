@@ -19,3 +19,15 @@
   .st-table td:empty{display:none}
   .app-fields textarea{font-size:16px}
 }
+
+/* 基本設定(デモの設定画面と同じ部品を使う) */
+.st-list .st-edit:hover{text-decoration:underline}
+.st-list li>.st-edit{min-width:0;overflow-wrap:anywhere}
+.st-list .row-end{display:flex;align-items:center;gap:6px;text-align:right}
+.st-list .st-off .st-edit{color:var(--sub)}
+.st-goal{margin-top:14px}
+.st-rules{margin:0;padding-left:18px}
+.st-off-h{margin-top:14px}
+#settings .add-row+.app-error,#settings .qadd+.app-error{margin:8px 0 0}
+#settings .qadd+.app-error{margin:0 0 8px}
+@media (max-width:767px){#settings .add-row input{flex-basis:100%;font-size:16px}#settings .rc-table{display:table}}

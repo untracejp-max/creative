@@ -33,7 +33,7 @@ const context = (over) => ({
     const hit = store ? (a) => a.stores.includes(store) : id === "first" ? (a) => a.mentioned[0] === name : (a) => a.mentioned.includes(name);
     return { n: list.length, hits: list.filter(hit).length };
   },
-  tasks: () => TASKS, facts: async () => FACTS,
+  noDiff: 10, tasks: () => TASKS, facts: async () => FACTS,
   applicationOptions: async () => ({ job_kinds: { new: "新卒", mid: "中途", part: "パート" }, channels: ["自社サイト", "Indeed", "SNS", "その他"], known_via: { chatgpt: "ChatGPT", gemini: "Gemini", google_ai: "GoogleのAI概要", other_ai: "その他のAI", search: "検索" }, stages: { applied: "応募", interviewed: "面接", offered: "内定", joined: "入社", retained: "定着" }, outcomes: { withdrawn: "辞退", rejected: "不採用", left: "退職" } }),
   applications: async ({ from, to }) => APPS.filter((a) => (!from || a.applied_on.slice(0, 7) >= from) && (!to || a.applied_on.slice(0, 7) <= to)),
   ...over,
@@ -119,3 +119,16 @@ refuses("こんにちは", /./);
 const REGIONS = { regions: () => [{ name: "北信", cities: ["長野市", "千曲市"] }], questions: () => QS.concat({ id: "E1", text: "長野市でアイリストなら?", city: "長野市", seg: "eye" }), answers: () => ANSWERS.concat(ans("2026-12", "E1", "ChatGPT", [])) };
 answers("北信の表示率は?", /100%\(2\/2回\)[\s\S]*長野市・千曲市/, REGIONS);
 refuses("南信の表示率は?", /./, REGIONS);
+
+answers("今月のAI表示率を上司向けにまとめて", /2026年12月の報告[\s\S]*AI表示率は50%\(3\/6回\)[\s\S]*応募は2人[\s\S]*終わったものが1件、残りが2件/);
+answers("レポート", /採用目標は36人のうち5人/, { goal: () => ({ target: 36, hired: 5 }) });
+refuses("まとめ買いは?", /./);
+refuses("求人原稿を上司向けにまとめて", /./);
+refuses("上司向けにまとめて", /読み込めていない/, { live: () => false });
+answers("次に何をやればいい?", /タスクはありません[\s\S]*名前が出ていないプロンプト/, { tasks: () => [] });
+test("次にやることは、期限切れと優先度の順", async () => assert.deepEqual((await ask("次に何をやればいい?")).rows.map((x) => x.label), ["給与の表記をそろえる", "写真を足す"]));
+test("競合との差に、差のptを添える", async () => assert.match((await ask("競合との差を教えて")).rows.find((x) => x.label === "シロ美容室").sub, /自社が33pt上/));
+const RECRUIT = { recruiting: () => [{ name: "ange 千曲店", roles: ["スタイリスト"] }, { name: "VAN 松本店", roles: ["アイリスト"] }, { name: "ange 中野店", roles: [] }] };
+answers("募集中の店は?", /募集中の店は2店/, RECRUIT);
+answers("アイリストを募集している店は?", /アイリストを募集中の店は1店/, RECRUIT);
+refuses("募集中の店は?", /まだ設定に登録/);

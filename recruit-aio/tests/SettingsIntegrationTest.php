@@ -55,6 +55,20 @@ check('やめたプロンプトは残る', false, $get('questions')[2]['active']
 check('他社のプロンプトは見えず、直せない', [false, null], [isset($get('questions')[3]), $post('questions/3', ['text' => 'x'])]);
 check('プロンプトは消せない', null, $post('questions/1/delete'));
 
+// 候補 → 見直し → 固定
+$c = $post('questions', ['text' => '候補の質問', 'qtype' => '共通', 'area' => '長野市', 'candidate' => '1']);
+check('候補は、足しただけでは計測しない', [false, true], [$get('questions')[$c['id']]['active'], $get('questions')[$c['id']]['candidate']]);
+check('候補と同じ文も足せない', '同じプロンプトがあります', $error(fn () => $post('questions', ['text' => '候補の質問', 'qtype' => '共通', 'area' => '長野市'])));
+check('1問も選ばずには固定できない', '計測するプロンプトを選んでください', $error(fn () => $post('review', ['ids' => []])));
+check('他社のプロンプトは固定できない', '見つからないプロンプトがあります。画面を読み直してください', $error(fn () => $post('review', ['ids' => [3]])));
+$post('review', ['ids' => [1, $c['id']]]);
+check('固定すると、選んだものだけを計測する', [1, $c['id']], array_values(array_keys(array_filter($get('questions'), fn ($q) => $q['active']))));
+check('固定した候補は候補でなくなる', false, $get('questions')[$c['id']]['candidate']);
+check('固定したものは消せない', null, $post("questions/{$c['id']}/delete"));
+$c2 = $post('questions', ['text' => '要らない候補', 'qtype' => '共通', 'area' => '長野市', 'candidate' => '1']);
+$post("questions/{$c2['id']}/delete");
+check('候補は消せる', false, isset($get('questions')[$c2['id']]));
+
 // 店舗
 $s = $post('stores', ['name' => 'ange 新店', 'city' => '長野市', 'kana' => 'アンジュ、アンジュ新店']);
 check('店舗を足せる。読み方は「、」で分ける', ['ange 新店', ['アンジュ', 'アンジュ新店'], true], [$get('stores')[$s['id']]['name'], $get('stores')[$s['id']]['kana'], $get('stores')[$s['id']]['active']]);
@@ -83,6 +97,19 @@ check('求人サイト全体は自社にできない', true, str_contains($error
 check('URLの形でなければ断る', 'URLは example.jp/recruit/ の形で入れてください', $error(fn () => $post('urls', $url + ['pattern' => '採用ページ'])));
 $post("urls/{$u['id']}/delete");
 check('自社URLは消せる', false, isset($get('urls')[$u['id']]));
+
+// グループ情報・採用目標・募集の状況
+$profile = static fn (): array => json_decode(json_encode($settings->handle('GET', '/settings', [], 'admin')['profile']), true);
+check('はじめは空で、入社は応募から数える', ['group' => null, 'goal' => null, 'recruit' => [], 'joined' => 0], $profile());
+$post('group', ['name' => 'テスト', 'area' => '長野県', 'count_label' => '']);
+$post('goal', ['target' => '36', 'hired' => '', 'due' => '2027-03']);
+$post('recruit', ['store_id' => (string)$s['id'], 'role' => 'アイリスト', 'open' => '1']);
+$post('recruit', ['store_id' => (string)$s['id'], 'role' => 'スタイリスト', 'open' => '1']);
+$post('recruit', ['store_id' => (string)$s['id'], 'role' => 'アイリスト', 'open' => '0']);
+check('それぞれ保存でき、ほかの設定を消さない', [['name' => 'テスト', 'area' => '長野県', 'count_label' => null], ['target' => 36, 'hired' => null, 'due' => '2027-03'], [$s['id'] => ['スタイリスト']]], [$profile()['group'], $profile()['goal'], $profile()['recruit']]);
+check('エリアの形を確かめる', 'エリアは「長野県」の形で入れてください', $error(fn () => $post('group', ['name' => 'テスト', 'area' => '長野', 'count_label' => ''])));
+check('人数は数字だけ', '採りたい人数は0〜9999の数字で入れてください', $error(fn () => $post('goal', ['target' => '-1', 'due' => '2027-03'])));
+check('知らない店舗の募集は変えられない', '店舗と職種を選んでください', $error(fn () => $post('recruit', ['store_id' => '9999', 'role' => 'アイリスト', 'open' => '1'])));
 
 // 地域
 $g = $post('regions', ['name' => '北部', 'cities' => '長野市、千曲市', 'target' => 'salon', 'rivals' => '']);

@@ -146,7 +146,42 @@
       const more = { src: METRIC_NAME[id], href: "#/dashboard" };
       if (rows.length === 1 && by !== "month") { const c = cell(rows[0]); return yes(`${rows[0].label}の${METRIC_NAME[id]}は${c.value}(${c.sub})です。\n${scope}${notes ? "\n" + notes : ""}`, more); }
       const who = ["ai", "month"].includes(by) ? `${one.label}の` : "";
-      return yes(`${who}${METRIC_NAME[id]}です。\n${scope}${notes ? "\n" + notes : ""}`, { ...more, rows: rows.map((x) => ({ label: x.label, ...cell(x) })) });
+      const own = by === "comp" && rows.find((x) => x.label === ctx.group), withGap = (x) => (own && own.n && x.n && x !== own ? { ...cell(x), sub: `${cell(x).sub}・${gapLabel(pct(own.hits / own.n) - pct(x.hits / x.n))}` } : cell(x));
+      return yes(`${who}${METRIC_NAME[id]}です。\n${scope}${notes ? "\n" + notes : ""}`, { ...more, rows: rows.map((x) => ({ label: x.label, ...withGap(x) })) });
+    }
+    const gapLabel = (d) => (Math.abs(d) < ctx.noDiff ? "差なし" : d > 0 ? `自社が${d}pt上` : `競合が${-d}pt上`);
+
+    // 上司への報告:決まった形の文に、保存した数字だけを入れる(良し悪しの理由は書かない)
+    async function reportAnswer() {
+      const w = measured({}); if (w.error) return no(w.error);
+      const all = read(""), rate = (id, o = {}) => measure(id, all, w.ms, o), show = (v) => `${pct(v.hits / v.n)}%(${v.hits}/${v.n}回)`;
+      const line = (id) => { const v = rate(id); return v.n ? [`・${METRIC_NAME[id]}は${show(v)}`] : []; };
+      const rivals = ctx.competitors().map((c) => ({ name: c.name, v: rate("rate", { comp: c.name }) })).filter((x) => x.v.n).sort((a, b) => b.v.hits / b.v.n - a.v.hits / a.v.n);
+      const own = rate("rate"), top = rivals[0], ais = ctx.ais().map((ai) => ({ ai, v: rate("rate", { ai }) })).filter((x) => x.v.n);
+      const missing = promptAnswer(all, true, false), tasks = ctx.tasks(), apps = await ctx.applications({ from: w.ms[0], to: w.ms[w.ms.length - 1] });
+      const goal = ctx.goal && ctx.goal();
+      return yes([`${rangeLabel(w.ms)}の報告(案)です。`, "", ...["rate", "first", "cite"].flatMap(line),
+        ...(ais.length > 1 ? [`・AI別の表示率は、${ais.map((x) => `${x.ai} ${pct(x.v.hits / x.v.n)}%`).join("、")}`] : []),
+        ...(top && own.n ? [`・競合でいちばん多いのは${top.name}の${pct(top.v.hits / top.v.n)}%(${gapLabel(pct(own.hits / own.n) - pct(top.v.hits / top.v.n))})`] : []),
+        ...(missing.ok ? [`・${missing.text.split("\n")[0].replace(/。$/, "")}`] : []),
+        `・応募は${apps.length}人、入社は${apps.filter((a) => a.joined_on).length}人`,
+        ...(goal ? [`・採用目標は${goal.target}人のうち${goal.hired}人まで採用済み`] : []),
+        ...(tasks ? [`・改善タスクは、終わったものが${tasks.filter((t) => t.done).length}件、残りが${tasks.filter((t) => !t.done).length}件`] : [])].join("\n"), { src: "AI表示率", href: "#/dashboard" });
+    }
+    // 次にやること:登録済みの改善タスク。なければ、名前が出ていないプロンプトを見せる
+    function nextAnswer(r, f) {
+      const PRI = ["高", "中", "低"], a = taskAnswer(r, f);
+      if (!a.ok) return a;
+      if (a.rows.length) { const at = (t) => [t.due && t.due < f.date ? 0 : 1, PRI.indexOf(t.priority), t.due || "9999"].join("|"); const list = ctx.tasks().filter((t) => !t.done).sort((x, y) => (at(x) < at(y) ? -1 : 1));
+        return { ...a, text: `${a.text}\n期限と優先度の順です。`, rows: list.slice(0, 3).map((t) => ({ label: t.title, value: t.due ? `${+t.due.slice(5, 7)}/${+t.due.slice(8, 10)}まで` : t.status, sub: `優先度 ${t.priority}` })), rest: Math.max(0, list.length - 3) }; }
+      const p = promptAnswer(r, true, false);
+      return p.ok && p.rows.length ? { ...p, text: `終わっていない改善タスクはありません。\n${p.text}` } : a;
+    }
+    function recruitAnswer(q) {
+      const list = (ctx.recruiting && ctx.recruiting()) || [], more = { src: "設定", href: "#/settings" };
+      if (!list.length) return no("募集の状況は、まだ設定に登録されていません。");
+      const role = ["スタイリスト", "アシスタント", "アイリスト"].filter((x) => q.includes(x)), hit = list.filter((s) => (role.length ? role.every((x) => s.roles.includes(x)) : s.roles.length));
+      return yes(`${role.length ? role.join("・") + "を" : ""}募集中の店は${hit.length}店です。`, { ...more, rows: hit.map((s) => ({ label: s.name, value: s.roles.join("・") })) });
     }
     const compareNote = () => `比べられる月の計測はありません(計測は${rangeLabel(ctx.months())})。`;
 
@@ -238,13 +273,15 @@
       return yes(`最後の計測は${ctx.measuredOn().replace(/^(\d+)-0?(\d+)-0?(\d+)$/, "$1年$2月$3日")}です。\n${new Set(list.map((a) => a.q)).size}問を${[...new Set(list.map((a) => a.ai))].join("・")}に聞き、回答は${list.length}件です。`, { src: "回答エクスプローラ", href: "#/answers" });
     }
 
-    const HELP = "次のことを、保存したデータから探して答えます。\n・AI表示率、1位獲得率、自社引用率(店舗・AI・競合・月・市ごと)\n・名前が出ている/出ていないプロンプト\n・AIが参考にしたサイト\n・応募と、面接・内定・入社・定着の人数\n・改善タスク\n・確認済みの採用の情報\n・AIの回答に出てくる言葉";
+    const HELP = "次のことを、保存したデータから探して答えます。\n・上司向けのまとめ、次にやること\n・AI表示率、1位獲得率、自社引用率(店舗・AI・競合・月・市ごと)\n・名前が出ている/出ていないプロンプト\n・AIが参考にしたサイト\n・応募と、面接・内定・入社・定着の人数\n・改善タスク\n・確認済みの採用の情報\n・AIの回答に出てくる言葉";
 
     // ---------- 何を聞かれたかを決める ----------
     async function answer(question) {
       const q = squash(question);
       if (!q) return no("質問を入れてください。");
       if (/何が(?:聞け|できる|分かる|わかる)|何を聞け|使い方|ヘルプ/.test(q)) return yes(HELP);
+      if (/^(?:(?:今|当)?月の?)?(?:ai表示率を|結果を|数字を)?(?:上司(?:向け)?(?:に|の|へ)?(?:報告)?(?:を)?)?(?:まとめて?|報告|レポート)(?:を?(?:作って|出して|見せて|教えて))?(?:ください)?$/.test(q.replace(/[。??!!]/g, ""))) return reportAnswer();
+      if (/^(?:(?:いま|今)?(?:スタイリスト|アシスタント|アイリスト)?(?:を|の)?)*募集(?:中|して(?:い)?る)(?:の)?(?:店舗?|お店)?(?:は|はどこ|を教えて)?(?:ですか)?$/.test(q.replace(/[。??!!]/g, ""))) return recruitAnswer(q);
       const next = /次(?:に|は)?(?:何|なに)を?(?:や|す)/.test(q);
       if (BEYOND.test(q) && !next) return no("理由・予測・提案・文章づくりは、いまは答えられません。保存したデータにある数字や文章だけを答えます。");
       const r = read(next ? "改善タスク" : question);
@@ -281,7 +318,7 @@
 
       if (kinds > 1 || metrics.length > 1) return no("1つずつ聞いてください。");
       const known = () => (rest.length ? no(`「${rest.join("・")}」は、いまのデータでは答えられません。`) : null);
-      if (task) return known() || taskAnswer(r, f);
+      if (task) return known() || (next ? nextAnswer(r, f) : taskAnswer(r, f));
       if (metrics.length) { if (versus && !r.comps.length) r.bys.push("comp"); if (storeList && !r.bys.length) r.bys.push("store"); return known() || (absent || run && when ? no("聞き方を読み取れませんでした。") : metricAnswer(metrics[0], r)); }
       if (prompt || absent) return known() || promptAnswer(r, absent, present);
       if (source || media || site) return known() || sourceAnswer(r, r.group, media);
