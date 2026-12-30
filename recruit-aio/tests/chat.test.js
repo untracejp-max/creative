@@ -115,3 +115,7 @@ answers("最後の計測はいつ?", /2026年12月28日[\s\S]*3問をChatGPT・G
 answers("何が聞ける?", /AI表示率/);
 refuses("", /質問を入れて/);
 refuses("こんにちは", /./);
+// 地域の名前は、設定した市町村として読む。まつエクのプロンプトは美容室の地域に混ぜない
+const REGIONS = { regions: () => [{ name: "北信", cities: ["長野市", "千曲市"] }], questions: () => QS.concat({ id: "E1", text: "長野市でアイリストなら?", city: "長野市", seg: "eye" }), answers: () => ANSWERS.concat(ans("2026-12", "E1", "ChatGPT", [])) };
+answers("北信の表示率は?", /100%\(2\/2回\)[\s\S]*長野市・千曲市/, REGIONS);
+refuses("南信の表示率は?", /./, REGIONS);

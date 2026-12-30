@@ -7,7 +7,7 @@ window.AioSettings = (function () {
   const URL_FIRST = 30; // 自社URLの一覧に最初に出す件数
   const text = (name, label, max, more) => ({ name, label, max, type: "text", ...more });
   const options = (list) => list.map((v) => [v, v]);
-  const areas = (d) => { const L = window.TENANTS.mugen; return options([...new Set([L.area, ...d.stores.map((s) => s.city).filter(Boolean)])]); };
+  const areas = (d) => { const L = window.TENANTS.mugen; return options([...new Set([L.area, ...d.stores.map((s) => s.city).filter(Boolean), ...d.regions.flatMap((r) => r.cities)])]); };
 
   // 項目ごとの列と入力欄。stop:使わない/戻す にできる、remove:消せる
   const SECTIONS = {
@@ -29,6 +29,13 @@ window.AioSettings = (function () {
       help: "回答に会社の名前か店の名前が出たら、その競合として数えます。足した競合は、これまでの回答では名前が出たかだけを数えます。",
       head: ["会社・グループ", "店の名前", "サイト"], row: (c) => [esc(c.name), esc(c.aliases.join("、")), esc(c.sites.join("、"))], main: 0,
       fields: () => [text("name", "会社・グループの名前", 100, { wide: true }), text("aliases", "店の名前(「、」で区切る)", 1000, { wide: true, optional: true }), text("sites", "サイト(「、」で区切る)", 1000, { wide: true, optional: true, hint: "example.jp" })],
+    },
+    regions: {
+      name: "地域", unit: "件", add: "地域を追加", remove: true,
+      help: "市町村の名前が入ったプロンプトの回答だけで、地域の競合と比べます。競合を入れないときは、その地域の回答に多く出た3店を候補として出します。ここに入れた市町村は、プロンプトのエリアでも選べます。",
+      head: ["地域", "市町村", "比べる相手", "競合"], main: 0,
+      row: (r, d) => [esc(r.name), esc(r.cities.join("、")), esc(d.options.region_targets[r.target]), r.rivals.length ? esc(r.rivals.join("、")) : `<span class="sub">自動(候補)</span>`],
+      fields: (d) => [text("name", "地域の名前", 40, { hint: "北信" }), { name: "target", label: "比べる相手", type: "select", options: Object.entries(d.options.region_targets) }, text("cities", "市町村(「、」で区切る)", 1000, { wide: true, hint: "長野市、千曲市" }), text("rivals", "競合(3社まで。空なら自動)", 300, { wide: true, optional: true })],
     },
     urls: {
       name: "自社URL", unit: "件", add: "URLを追加", remove: true,

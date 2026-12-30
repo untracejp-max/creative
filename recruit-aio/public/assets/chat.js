@@ -45,7 +45,7 @@
       return [...map].map(([k, set]) => [k, [...set]]).sort((a, b) => b[0].length - a[0].length);
     }
     function read(question) {
-      const r = { stores: [], comps: [], ais: [], cities: [], segs: [], bys: [], months: null, quoted: [], group: false, ambiguous: null };
+      const r = { stores: [], comps: [], ais: [], cities: [], regions: [], segs: [], bys: [], months: null, quoted: [], group: false, ambiguous: null };
       let t = squash(question).replace(/[「『"“]([^」』"”]+)[」』"”]/g, (_, w) => { r.quoted.push(w); return " "; });
       // 見つけた言葉は空白に置きかえ、最後に残った言葉を「読み取れなかった」とする
       const take = (re, fn) => { let hit = false; t = t.replace(re, (...m) => { hit = true; if (fn) fn(...m); return " "; }); return hit; };
@@ -61,6 +61,8 @@
       take(new RegExp(literal(squash(ctx.area)), "g"));
       cities.forEach((c) => take(edge(squash(c)), () => { r.cities.push(c); }));
       cities.filter((c) => !ctx.area.startsWith(c.slice(0, -1))).forEach((c) => take(new RegExp(`${literal(c.slice(0, -1))}(?![市県駅])`, "g"), () => { if (!r.cities.includes(c)) r.cities.push(c); }));
+      // 地域の名前(市の名前と同じものは、上で市として読んでいる)
+      ((ctx.regions && ctx.regions()) || []).forEach((g) => take(edge(squash(g.name.replace(/[((].*$/, ""))), () => { r.regions.push(g); r.cities.push(...g.cities.filter((c) => !r.cities.includes(c))); }));
       readMonths(r, take);
       return r;
     }
@@ -108,7 +110,7 @@
       // 頼まれた期間の一部しかないときは、実際に使った月を答えに出す
       return { ms, missing: r.months.length > ms.length };
     }
-    const inScope = (r, ms) => { const qs = new Set(ctx.questions().filter((q) => (!r.cities.length || r.cities.includes(q.city)) && (!r.segs.length || r.segs.includes(q.seg))).map((q) => q.id)); return (a) => ms.includes(a.month) && (!r.ais.length || r.ais.includes(a.ai)) && qs.has(a.q); };
+    const inScope = (r, ms) => { const qs = new Set(ctx.questions().filter((q) => (!r.cities.length || r.cities.includes(q.city)) && (!r.segs.length || r.segs.includes(q.seg)) && r.regions.every((g) => !g.cities.includes(q.city) || r.segs.length || (q.seg === "eye") === (g.seg === "eye"))).map((q) => q.id)); return (a) => ms.includes(a.month) && (!r.ais.length || r.ais.includes(a.ai)) && qs.has(a.q); };
     const answersIn = (r, ms) => ctx.answers().filter(inScope(r, ms));
 
     function measure(id, r, ms, o) {

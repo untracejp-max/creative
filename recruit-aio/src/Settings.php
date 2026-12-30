@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Aio;
 
 /**
- * 設定(プロンプト・店舗・競合・自社URL・採用の事実)の一覧・追加・編集。
+ * 設定(プロンプト・店舗・競合・地域・自社URL・採用の事実)の一覧・追加・編集。
  * 過去の計測結果は変えない。プロンプトの文を変えたら新しい番号にし、店舗と競合は消さずに「使わない」にする。
  */
 final class Settings
@@ -17,10 +17,12 @@ final class Settings
     private const PRIVATE_FACTS = "'F37'"; // 担当者が公開を望んでいない情報。画面にもチャットにも出さない
     public const FACT_GROUPS = ['共通', '新卒', '中途', 'パート', '業務委託', 'アイリスト', '定着'];
     public const URL_KINDS = ['prefix' => '自社', 'exact' => '自社(完全一致)', 'reprint' => '転載(数えない)', 'exclude' => '一覧ページ(数えない)', 'fc' => 'FC店(数えない)'];
-    private const SECTIONS = ['questions', 'stores', 'competitors', 'urls', 'facts'];
+    public const REGION_TARGETS = ['salon' => '美容室', 'eye' => 'まつエク'];
+    private const REGION_RIVALS_MAX = 3;
+    private const SECTIONS = ['questions', 'stores', 'competitors', 'regions', 'urls', 'facts'];
     private const FIELDS = [
         'questions' => ['text', 'qtype', 'area'], 'stores' => ['name', 'city', 'kana'], 'competitors' => ['name', 'aliases', 'sites'],
-        'urls' => ['kind', 'media', 'pattern'], 'facts' => ['grp', 'topic', 'value', 'use_in_chat'],
+        'regions' => ['name', 'cities', 'target', 'rivals'], 'urls' => ['kind', 'media', 'pattern'], 'facts' => ['grp', 'topic', 'value', 'use_in_chat'],
     ];
     private const NEW_CODE = 'U'; // 画面から足したプロンプトの番号(U1, U2, …)
     private const LIST_MAX = 20;
@@ -71,7 +73,11 @@ final class Settings
     private function change(string $section, string $action, ?array $current, array $body): ?array
     {
         if ($action === 'delete') {
-            return $section === 'urls' ? $this->deleteUrl((int)$current['id']) : null;
+            return match ($section) {
+                'urls' => $this->delete('own_url_rules', (int)$current['id']),
+                'regions' => $this->delete('regions', (int)$current['id']),
+                default => null,
+            };
         }
         if ($action !== 'save') {
             return in_array($section, ['questions', 'stores', 'competitors'], true) ? $this->setActive($section, (int)$current['id'], $action === 'restore') : null;
@@ -83,6 +89,7 @@ final class Settings
             'questions' => $this->saveQuestion($body, $current),
             'stores' => $this->saveStore($body, $current),
             'competitors' => $this->saveCompetitor($body, $current),
+            'regions' => $this->saveRegion($body, $current),
             'urls' => $this->saveUrl($body, $current),
             'facts' => $this->saveFact($body, $current),
         };
@@ -101,11 +108,13 @@ final class Settings
                 $rows("SELECT id, name, city, kana_json, active FROM stores WHERE tenant_id=? AND kind='direct' ORDER BY id")),
             'competitors' => array_map(static fn (array $r): array => ['id' => $r['id'], 'name' => $r['name'], 'aliases' => $list($r['aliases_json']), 'sites' => $list($r['sites_json']), 'active' => (bool)$r['active']],
                 $rows('SELECT id, name, aliases_json, sites_json, active FROM competitors WHERE tenant_id=? ORDER BY id')),
+            'regions' => array_map(static fn (array $r): array => ['id' => $r['id'], 'name' => $r['name'], 'cities' => $list($r['cities_json']), 'target' => $r['target'], 'rivals' => $list($r['rivals_json'])],
+                $rows('SELECT id, name, cities_json, target, rivals_json FROM regions WHERE tenant_id=? ORDER BY id')),
             'urls' => array_map(static fn (array $r): array => ['id' => $r['id'], 'kind' => $r['kind'], 'media' => $r['media'], 'pattern' => $r['pattern'], 'limited' => $r['extra_json'] !== null],
                 $rows('SELECT id, kind, media, pattern, extra_json FROM own_url_rules WHERE tenant_id=? ORDER BY kind, id')),
             'facts' => array_map(static fn (array $r): array => ['use_in_chat' => (bool)$r['use_in_chat']] + $r,
                 $rows('SELECT id, grp, topic, value, checked_on, use_in_chat FROM facts WHERE tenant_id=? AND code NOT IN (' . self::PRIVATE_FACTS . ') ORDER BY id')),
-            'options' => ['qtypes' => self::QUESTION_TYPES, 'fact_groups' => self::FACT_GROUPS, 'url_kinds' => self::URL_KINDS],
+            'options' => ['qtypes' => self::QUESTION_TYPES, 'fact_groups' => self::FACT_GROUPS, 'url_kinds' => self::URL_KINDS, 'region_targets' => self::REGION_TARGETS],
         ];
     }
 
@@ -179,6 +188,10 @@ final class Settings
             $this->run("UPDATE judgements j JOIN answers a ON a.id=j.answer_id JOIN runs r ON r.id=a.run_id SET j.subject_name=?
                 WHERE r.tenant_id=? AND j.subject_kind='competitor' AND j.subject_name=?", [$row['name'], $this->tenantId, $cur['name']]);
             $this->run("UPDATE metrics_monthly SET dim_key=? WHERE tenant_id=? AND dimension='competitor' AND dim_key=?", [$row['name'], $this->tenantId, $cur['name']]);
+            foreach ($this->regionsWith('rivals_json', $cur['name']) as $r) {
+                $names = array_map(static fn (string $n): string => $n === $cur['name'] ? $row['name'] : $n, json_decode($r['rivals_json'], true));
+                $this->update('regions', $r['id'], ['rivals_json' => json_encode(array_values(array_unique($names)), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+            }
         }
         return $this->update('competitors', $cur['id'], $row);
     }
@@ -198,6 +211,47 @@ final class Settings
     private function setActive(string $table, int $id, bool $active): array
     {
         return $this->update($table, $id, ['active' => (int)$active]);
+    }
+
+    // ---------- 地域 ----------
+
+    /** @param array<string,mixed> $b @param array<string,mixed>|null $cur @return array<string,mixed> */
+    private function saveRegion(array $b, ?array $cur): array
+    {
+        $target = $this->text($b, $cur, 'target', '比べる相手', 10);
+        if (!isset(self::REGION_TARGETS[$target])) {
+            throw new \InvalidArgumentException('比べる相手を選んでください');
+        }
+        $row = [
+            'name' => $this->text($b, $cur, 'name', '地域の名前', 40),
+            'cities_json' => $this->listOf($b, $cur, 'cities', 'cities_json', '市町村', static fn (string $s): string =>
+                preg_match('/.[市区町村]$/u', $s) === 1 ? $s : throw new \InvalidArgumentException('市町村は「長野市」の形で入れてください')),
+            'target' => $target,
+            'rivals_json' => $this->listOf($b, $cur, 'rivals', 'rivals_json', '競合'),
+        ];
+        $cities = json_decode($row['cities_json'], true);
+        if ($cities === []) {
+            throw new \InvalidArgumentException('市町村を入れてください');
+        }
+        if (count(json_decode($row['rivals_json'], true)) > self::REGION_RIVALS_MAX) {
+            throw new \InvalidArgumentException('競合は' . self::REGION_RIVALS_MAX . '社までです');
+        }
+        $this->requireUnique('regions', $row['name'], $cur, '同じ名前の地域があります');
+        foreach ($cities as $city) { // 店舗の地域は市町村で決まるので、1つの市町村は1つの地域にだけ入れる
+            foreach ($this->regionsWith('cities_json', $city) as $r) {
+                if ($r['id'] !== ($cur['id'] ?? null)) {
+                    throw new \InvalidArgumentException("{$city}は「{$r['name']}」に入っています");
+                }
+            }
+        }
+        return $cur === null ? $this->insert('regions', ['tenant_id' => $this->tenantId] + $row) : $this->update('regions', $cur['id'], $row);
+    }
+
+    /** @return list<array<string,mixed>> 一覧の列($column)に $value を含む地域 */
+    private function regionsWith(string $column, string $value): array
+    {
+        return array_values(array_filter($this->rows('SELECT * FROM regions WHERE tenant_id=? FOR UPDATE', [$this->tenantId]),
+            static fn (array $r): bool => in_array($value, json_decode((string)$r[$column], true) ?: [], true)));
     }
 
     // ---------- 自社URL ----------
@@ -235,9 +289,9 @@ final class Settings
     }
 
     /** @return array<string,mixed> */
-    private function deleteUrl(int $id): array
+    private function delete(string $table, int $id): array
     {
-        $this->run('DELETE FROM own_url_rules WHERE id=? AND tenant_id=?', [$id, $this->tenantId]);
+        $this->run("DELETE FROM {$table} WHERE id=? AND tenant_id=?", [$id, $this->tenantId]);
         return ['id' => $id];
     }
 
@@ -303,6 +357,7 @@ final class Settings
             'questions' => ['SELECT * FROM questions WHERE id=? AND set_id=? FOR UPDATE', $this->setId()],
             'stores' => ["SELECT * FROM stores WHERE id=? AND tenant_id=? AND kind='direct' FOR UPDATE", $this->tenantId],
             'competitors' => ['SELECT * FROM competitors WHERE id=? AND tenant_id=? FOR UPDATE', $this->tenantId],
+            'regions' => ['SELECT * FROM regions WHERE id=? AND tenant_id=? FOR UPDATE', $this->tenantId],
             'urls' => ['SELECT * FROM own_url_rules WHERE id=? AND tenant_id=? FOR UPDATE', $this->tenantId],
             'facts' => ['SELECT * FROM facts WHERE id=? AND tenant_id=? FOR UPDATE', $this->tenantId],
         };

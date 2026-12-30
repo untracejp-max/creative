@@ -84,6 +84,25 @@ check('URLの形でなければ断る', 'URLは example.jp/recruit/ の形で入
 $post("urls/{$u['id']}/delete");
 check('自社URLは消せる', false, isset($get('urls')[$u['id']]));
 
+// 地域
+$g = $post('regions', ['name' => '北部', 'cities' => '長野市、千曲市', 'target' => 'salon', 'rivals' => '']);
+$region = static fn (): array => $get('regions')[$g['id']];
+check('地域を足せる。競合は空でもよい', ['北部', ['長野市', '千曲市'], 'salon', []], [$region()['name'], $region()['cities'], $region()['target'], $region()['rivals']]);
+check('市町村が空の地域は足せない', '市町村を入れてください', $error(fn () => $post('regions', ['name' => '空', 'cities' => '', 'target' => 'salon'])));
+check('市町村の形を確かめる', '市町村は「長野市」の形で入れてください', $error(fn () => $post('regions', ['name' => '中部', 'cities' => '松本', 'target' => 'salon'])));
+check('1つの市町村は1つの地域にだけ入る', '長野市は「北部」に入っています', $error(fn () => $post('regions', ['name' => '別', 'cities' => '長野市', 'target' => 'eye'])));
+check('同じ名前の地域は足せない', '同じ名前の地域があります', $error(fn () => $post('regions', ['name' => '北部', 'cities' => '松本市', 'target' => 'salon'])));
+check('知らない相手は選べない', '比べる相手を選んでください', $error(fn () => $post('regions', ['name' => '中部', 'cities' => '松本市', 'target' => 'x'])));
+check('地域の競合は3社まで', '競合は3社までです', $error(fn () => $post("regions/{$g['id']}", ['rivals' => 'A、B、C、D'])));
+$rival = $post('competitors', ['name' => '地域サロン', 'aliases' => '', 'sites' => '']);
+$post("regions/{$g['id']}", ['rivals' => '地域サロン、よその店']);
+$post("competitors/{$rival['id']}", ['name' => '地域サロン改']);
+check('競合の改名は地域にも及ぶ', ['地域サロン改', 'よその店'], $region()['rivals']);
+$pdo->exec("INSERT INTO regions (id,tenant_id,name,cities_json) VALUES (900,'other','他社の地域','[]')");
+check('他社の地域は見えず、消せない', [false, null], [isset($get('regions')[900]), $post('regions/900/delete')]);
+$post("regions/{$g['id']}/delete");
+check('地域は消せる', false, isset($get('regions')[$g['id']]));
+
 // 採用の事実
 $f = $post('facts', ['grp' => '新卒', 'topic' => '初任給', 'value' => '月給24万円', 'use_in_chat' => '0']);
 check('確認済みにするまでチャットには使わない', false, $get('facts')[$f['id']]['use_in_chat']);
