@@ -244,3 +244,21 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail TEXT NULL,
   at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 設定の編集・追加(src/Settings.php)で使う列。設置済みのサーバーにも足せるように ALTER で書く(何度流しても安全。MariaDB)
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS active TINYINT(1) NOT NULL DEFAULT 1;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS candidate TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE competitors ADD COLUMN IF NOT EXISTS sites_json JSON NULL;
+ALTER TABLE competitors ADD COLUMN IF NOT EXISTS active TINYINT(1) NOT NULL DEFAULT 1;
+ALTER TABLE facts ADD COLUMN IF NOT EXISTS use_in_chat TINYINT(1) NOT NULL DEFAULT 0;
+
+-- 地域ごとの競合。rivals_json が空なら、その地域の回答に多く出た順の候補を画面が出す
+CREATE TABLE IF NOT EXISTS regions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id VARCHAR(32) NOT NULL,
+  name VARCHAR(40) NOT NULL,
+  cities_json JSON NOT NULL,
+  target ENUM('salon','eye') NOT NULL DEFAULT 'salon',
+  rivals_json JSON NULL,
+  UNIQUE KEY uq_region (tenant_id, name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

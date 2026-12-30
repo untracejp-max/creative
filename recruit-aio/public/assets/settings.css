@@ -1,0 +1,33 @@
+/* 設定の画面。入力の窓は applications.css の部品(app-dialog など)を使う */
+.st-tabs{flex-wrap:wrap}
+.st-count{font-size:13px;font-weight:400;color:var(--sub);margin-left:6px}
+.tbl-wrap .st-table td{vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+.tbl-wrap .st-table td .sub,.tbl-wrap .st-table .st-edit{white-space:normal}
+.tbl-wrap .st-table td .pill{white-space:nowrap}
+.st-edit{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.st-table tr.click:hover .st-edit{text-decoration:underline}
+.st-off td{color:var(--sub)}
+.st-wide{grid-column:1/-1}
+.app-fields textarea{width:100%;font:inherit;font-size:14px;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+.app-fields .st-check{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.app-fields .st-check input{width:20px;height:20px;min-height:0;flex:none}
+@media (max-width:767px){
+  .st-table thead{display:none}
+  .st-table,.st-table tbody,.st-table tr,.st-table td{display:block;width:100%;box-sizing:border-box}
+  .st-table tr{padding:10px 0;border-bottom:1px solid var(--line)}
+  .st-table td{border:0;padding:1px 0;text-align:left}
+  .st-table td:empty{display:none}
+  .app-fields textarea{font-size:16px}
+}
+
+/* 基本設定(デモの設定画面と同じ部品を使う) */
+.st-list .st-edit:hover{text-decoration:underline}
+.st-list li>.st-edit{min-width:0;overflow-wrap:anywhere}
+.st-list .row-end{display:flex;align-items:center;gap:6px;text-align:right}
+.st-list .st-off .st-edit{color:var(--sub)}
+.st-goal{margin-top:14px}
+.st-rules{margin:0;padding-left:18px}
+.st-off-h{margin-top:14px}
+#settings .add-row+.app-error,#settings .qadd+.app-error{margin:8px 0 0}
+#settings .qadd+.app-error{margin:0 0 8px}
+@media (max-width:767px){#settings .add-row input{flex-basis:100%;font-size:16px}#settings .rc-table{display:table}}

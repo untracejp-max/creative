@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 require __DIR__ . '/bootstrap.php';
 
-use Aio\{AppearanceJudge, Config, CostCalculator, Db, GeminiEngine, Http, MailNotifier, NameJudge, OpenAiEngine, Pipeline, Seeder, UrlClassifier};
+use Aio\{AppearanceJudge, Config, CostCalculator, Db, GeminiEngine, Http, MailNotifier, NameJudge, OpenAiEngine, Pipeline, Seeder, Settings, UrlClassifier};
 
 $cfg = Config::load();
 $cfg->requireKeys(['openai_api_key', 'gemini_api_key', 'judge_model', 'notify_mail', 'pricing']);
@@ -32,7 +32,7 @@ $engines = [
 ];
 $stores = json_decode((string)file_get_contents(__DIR__ . '/../seed/stores.json'), true, 512, JSON_THROW_ON_ERROR);
 $comp = [];
-foreach ($pdo->query("SELECT name, aliases_json FROM competitors WHERE tenant_id=" . $pdo->quote($tenant))->fetchAll() as $c) {
+foreach ($pdo->query("SELECT name, aliases_json FROM competitors WHERE active=1 AND tenant_id=" . $pdo->quote($tenant))->fetchAll() as $c) {
     $comp[$c['name']] = json_decode((string)$c['aliases_json'], true) ?: [];
 }
 $pipeline = new Pipeline(
@@ -42,7 +42,7 @@ $pipeline = new Pipeline(
     (string)$cfg->get('judge_model'),
     new MailNotifier((string)$cfg->get('notify_mail')),
     new UrlClassifier(Seeder::ledgerFromDb($pdo, $tenant)),
-    new NameJudge($stores, (array)$cfg->get('ambiguous_brands', []), $comp),
+    new NameJudge(Settings::storesForJudge($pdo, $tenant, $stores), (array)$cfg->get('ambiguous_brands', []), $comp),
     (int)$cfg->get('attempts_per_question', 3),
 );
 $r = $pipeline->runMeasure($month, $limit);

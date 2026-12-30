@@ -1,0 +1,17 @@
+/* データ検索チャット。初回リリースで隠していたチャットを、config.js の FEATURES.chat が true のときだけ出す */
+html.release.chat-on .ai-chat{display:flex!important}
+@media (max-width:1199px){html.release.chat-on:not(.share) .ai-fab:not([hidden]){display:block!important}}
+.msg .ans{list-style:none;margin:8px 0 0;padding:0}
+.msg .ans li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)}
+.msg .ans li>span{min-width:0;overflow-wrap:anywhere}
+.msg .ans b{flex:none;font-weight:500;text-align:right;white-space:nowrap}
+.msg .ans small{display:block;font-size:11px;font-weight:400;color:var(--sub)}
+.msg .ans p{margin:2px 0 0;color:var(--sub);font-size:12px}
+.msg.ai:has(.ans){width:92%;box-sizing:border-box}
+/* 広い画面ではチャットがいつも見えているので、ボタンは出さずに高さをチャットへ回す */
+@media (min-width:1200px){
+  html.release.chat-on .ai-panel,html.release.chat-on .ai-panel[hidden]{padding-bottom:0}
+  html.release.chat-on .side-sec{height:auto;max-height:160px}
+  .chat-on .msg.ai:has(.ans){width:100%;max-width:100%}
+}
+@media print{html.release.chat-on .ai-chat,html.release.chat-on .ai-fab{display:none!important}}
