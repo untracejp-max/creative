@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+
+use Aio\Api;
+use Aio\NameJudge;
+use Aio\Seeder;
+use Aio\Settings;
+
+$dsn = getenv('AIO_TEST_DSN');
+if (!$dsn) {
+    return;
+}
+$pdo = new PDO($dsn, getenv('AIO_TEST_USER') ?: '', getenv('AIO_TEST_PASS') ?: '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
+foreach ($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+    $pdo->exec("TRUNCATE TABLE `{$t}`");
+}
+$pdo->exec("INSERT INTO tenants (id,name) VALUES ('t1','テストグループ'),('other','他社')");
+$pdo->exec("INSERT INTO question_sets (id,tenant_id,version,kind) VALUES (1,'t1','v1','measure'),(2,'other','v1','measure')");
+$pdo->exec("INSERT INTO questions (id,set_id,code,qtype,area,text) VALUES (1,1,'A1','美容学生','長野市','計測済みの質問'),(2,1,'A2','美容学生','長野市','まだの質問'),(3,2,'A1','共通','長野市','他社の質問')");
+$pdo->exec("INSERT INTO runs (id,tenant_id,run_month,kind) VALUES (1,'t1','2026-12','measure')");
+$pdo->exec("INSERT INTO answers (id,run_id,question_id,engine_id,attempt,body) VALUES (1,1,1,'chatgpt',1,'回答')");
+$pdo->exec("INSERT INTO judgements (answer_id,subject_kind,subject_name,appearance,method) VALUES (1,'competitor','旧サロン','mentioned','llm')");
+$pdo->exec("INSERT INTO metrics_monthly (tenant_id,run_month,metric,dimension,dim_key,numerator,denominator) VALUES ('t1','2026-12','presence','competitor','旧サロン',1,1)");
+$pdo->exec("INSERT INTO own_url_rules (tenant_id,kind,media,pattern) VALUES ('t1','prefix','求人サイトA','jobs.example/corp/1/'),('t1','reprint','転載サイト','copy.example/')");
+
+$settings = new Settings($pdo, 't1', '2026-12-30');
+$post = static fn (string $path, array $body = []): ?array => $settings->handle('POST', "/settings/{$path}", $body, 'admin');
+$get = static fn (string $section): array => array_column($settings->handle('GET', '/settings', [], 'admin')[$section], null, 'id');
+$error = static function (callable $f): string {
+    try {
+        $f();
+        return '(エラーなし)';
+    } catch (InvalidArgumentException $e) {
+        return $e->getMessage();
+    }
+};
+
+// プロンプト
+$q = ['text' => '長野市で週休3日の美容室は?', 'qtype' => '中途スタイリスト', 'area' => '長野市'];
+$new = $post('questions', $q);
+check('足したプロンプトには番号がつき、計測の対象になる', ['U1', true, false], [$get('questions')[$new['id']]['code'], $get('questions')[$new['id']]['active'], $get('questions')[$new['id']]['answered']]);
+check('同じプロンプトは足せない', '同じプロンプトがあります', $error(fn () => $post('questions', $q)));
+check('空のプロンプトは足せない', 'プロンプトを入れてください', $error(fn () => $post('questions', ['text' => " \u{3000}"] + $q)));
+$post('questions/2', ['text' => '直した質問']);
+check('まだ計測していない文は、その番号のまま直す', ['A2', '直した質問', '長野市'], [$get('questions')[2]['code'], $get('questions')[2]['text'], $get('questions')[2]['area']]);
+$r = $post('questions/1', ['text' => '書きかえた質問']);
+check('計測済みの文を直すと、前の文は残して新しい番号にする', [true, '計測済みの質問', false, 'U2', '書きかえた質問', true], [
+    $r['replaced'], $get('questions')[1]['text'], $get('questions')[1]['active'], $get('questions')[$r['id']]['code'], $get('questions')[$r['id']]['text'], $get('questions')[$r['id']]['active'],
+]);
+$post('questions/1/restore');
+$post('questions/1', ['area' => '松本市']);
+check('計測済みでも、文が同じなら番号は変わらない', ['松本市', true], [$get('questions')[1]['area'], $get('questions')[1]['active']]);
+$post('questions/2/stop');
+check('やめたプロンプトは残る', false, $get('questions')[2]['active']);
+check('他社のプロンプトは見えず、直せない', [false, null], [isset($get('questions')[3]), $post('questions/3', ['text' => 'x'])]);
+check('プロンプトは消せない', null, $post('questions/1/delete'));
+
+// 店舗
+$s = $post('stores', ['name' => 'ange 新店', 'city' => '長野市', 'kana' => 'アンジュ、アンジュ新店']);
+check('店舗を足せる。読み方は「、」で分ける', ['ange 新店', ['アンジュ', 'アンジュ新店'], true], [$get('stores')[$s['id']]['name'], $get('stores')[$s['id']]['kana'], $get('stores')[$s['id']]['active']]);
+check('空白だけ違う店名は同じ店とみなす', '同じ名前の店舗があります', $error(fn () => $post('stores', ['name' => 'ange  新店', 'city' => '長野市'])));
+check('ブランド名と店の名前を分けていない店名は断る', true, str_contains($error(fn () => $post('stores', ['name' => 'ange新店', 'city' => '長野市'])), '空白で分けて'));
+$judge = fn (): array => (new NameJudge(Settings::storesForJudge($pdo, 't1', ['group_names' => ['テストグループ']])))->judge('ange 新店がおすすめです');
+check('足した店舗は次の計測の名前判定に入る', true, $judge()['own']);
+$post("stores/{$s['id']}/stop");
+check('使わない店舗は名前判定に入らない', false, $judge()['own']);
+
+// 競合
+$c = $post('competitors', ['name' => '旧サロン', 'aliases' => "本店\n駅前店", 'sites' => 'https://www.salon.example/recruit/']);
+check('競合のサイトはドメインにそろえる', [['本店', '駅前店'], ['salon.example']], [$get('competitors')[$c['id']]['aliases'], $get('competitors')[$c['id']]['sites']]);
+$post("competitors/{$c['id']}", ['name' => '新サロン']);
+check('競合の名前を直しても、過去の結果とつながる。ほかの項目は残る', ['新サロン', '新サロン', ['salon.example']], [
+    $pdo->query('SELECT subject_name FROM judgements')->fetchColumn(), $pdo->query('SELECT dim_key FROM metrics_monthly')->fetchColumn(), $get('competitors')[$c['id']]['sites'],
+]);
+check('サイトの形でなければ断る', 'サイトは example.jp の形で入れてください', $error(fn () => $post('competitors', ['name' => '別サロン', 'sites' => 'なし'])));
+
+// 自社URL
+$url = ['kind' => 'prefix', 'media' => '自社サイト'];
+$u = $post('urls', $url + ['pattern' => 'https://www.Own.example']);
+check('URLは https や www を外し、ドメインだけなら / で終える', 'own.example/', $get('urls')[$u['id']]['pattern']);
+check('同じURLは足せない', '同じURLが登録されています', $error(fn () => $post('urls', $url + ['pattern' => 'own.example/'])));
+check('求人サイト全体は自社にできない', true, str_contains($error(fn () => $post('urls', $url + ['pattern' => 'jobs.example/'])), '他社のページ'));
+check('URLの形でなければ断る', 'URLは example.jp/recruit/ の形で入れてください', $error(fn () => $post('urls', $url + ['pattern' => '採用ページ'])));
+$post("urls/{$u['id']}/delete");
+check('自社URLは消せる', false, isset($get('urls')[$u['id']]));
+
+// 採用の事実
+$f = $post('facts', ['grp' => '新卒', 'topic' => '初任給', 'value' => '月給24万円', 'use_in_chat' => '0']);
+check('確認済みにするまでチャットには使わない', false, $get('facts')[$f['id']]['use_in_chat']);
+$post("facts/{$f['id']}", ['value' => '月給25万円', 'use_in_chat' => '1']);
+check('確認済みにすると、確認日が入る', ['月給25万円', true, '2026-12-30'], [$get('facts')[$f['id']]['value'], $get('facts')[$f['id']]['use_in_chat'], $get('facts')[$f['id']]['checked_on']]);
+
+$pdo->exec("INSERT INTO facts (tenant_id,code,grp,topic,value) VALUES ('t1','F37','定着','非公開の項目','x')");
+check('公開しない情報は返さない', false, in_array('非公開の項目', array_column($get('facts'), 'topic'), true));
+
+// 共通
+check('知らない項目は断る', '登録できない項目が含まれています', $error(fn () => $post('stores', ['active' => 0])));
+check('知らない設定は見つからない', [null, null], [$post('users', []), $post('stores/9999', ['name' => 'x'])]);
+$log = $pdo->query("SELECT action, detail FROM audit_log ORDER BY id DESC LIMIT 1")->fetch();
+check('変更の前後を記録する', ['settings_facts_update', '月給24万円', '月給25万円'], [$log['action'], json_decode($log['detail'], true)['before']['value'], json_decode($log['detail'], true)['after']['value']]);
+$seedError = '';
+try {
+    (new Seeder($pdo, '/nonexistent'))->run('t1', 'テストグループ', 1, []);
+} catch (RuntimeException $e) {
+    $seedError = $e->getMessage();
+}
+check('画面で編集したあとは、seedで上書きしない', true, str_contains($seedError, '取り込みません'));
+
+// API経由
+$api = new Api($pdo, 't1', sys_get_temp_dir());
+$session = ['user' => 'admin', 'csrf' => 'token'];
+$none = [];
+check('APIで読める', 200, $api->handle('GET', '/settings', [], [], $session)['status']);
+check('ログインしていなければ読めない', 401, $api->handle('GET', '/settings', [], [], $none)['status']);
+check('合言葉(CSRF)なしでは変えられない', 403, $api->handle('POST', '/settings/stores', [], [], $session)['status']);
+check('入力の誤りは400', 400, $api->handle('POST', '/settings/stores', [], [], $session, 'token')['status']);

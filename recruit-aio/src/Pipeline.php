@@ -225,7 +225,7 @@ final class Pipeline
     /** @return list<array<string,mixed>> */
     private function measureQuestions(): array
     {
-        $st = $this->pdo->prepare("SELECT q.id, q.code, q.text FROM questions q JOIN question_sets s ON s.id=q.set_id WHERE s.tenant_id=? AND s.kind='measure' AND s.version=(SELECT MAX(version) FROM question_sets WHERE tenant_id=? AND kind='measure') ORDER BY q.id");
+        $st = $this->pdo->prepare("SELECT q.id, q.code, q.text FROM questions q JOIN question_sets s ON s.id=q.set_id WHERE s.tenant_id=? AND s.kind='measure' AND q.active=1 AND s.version=(SELECT MAX(version) FROM question_sets WHERE tenant_id=? AND kind='measure') ORDER BY q.id");
         $st->execute([$this->tenantId, $this->tenantId]);
         return $st->fetchAll();
     }

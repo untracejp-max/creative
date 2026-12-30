@@ -13,6 +13,11 @@ final class Seeder
     /** @param array<string,array{label:string,model:string}> $engines */
     public function run(string $tenantId, string $tenantName, int $budgetYen, array $engines): void
     {
+        $st = $this->pdo->prepare("SELECT JSON_VALUE(settings, ?) FROM tenants WHERE id=?");
+        $st->execute(['$.' . Settings::EDITED, $tenantId]);
+        if ((int)$st->fetchColumn() === 1) {
+            throw new \RuntimeException('設定が画面から編集されているため、seedは取り込みません(編集した内容が消えるため)');
+        }
         $this->pdo->beginTransaction();
         try {
             $this->tenant($tenantId, $tenantName, $budgetYen);
